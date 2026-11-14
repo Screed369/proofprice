@@ -4,7 +4,7 @@
 import { CATEGORIES, paramsFromQuery, runCategory } from "../../../../lib/registry";
 import { CHECK_RESERVED, CHECK_TOOL, isBasketResult, resolveCategory, runCheckOrBasket } from "../../../../lib/check";
 import { applyQuestion, hasQuestion } from "../../../../lib/question";
-import { checkDemandKinds, isOwnRequest, recordDemand, recordUsage, statusOfAnswer, statusOfError, usageKey, visitorOf, withoutOwnParam } from "../../../../lib/usage";
+import { appNameOfRequest, checkDemandKinds, isOwnRequest, recordDemand, recordUsage, statusOfAnswer, statusOfError, usageKey, visitorOf, withoutOwnParam } from "../../../../lib/usage";
 import { proofFor, proofHeaders } from "../../../../lib/proofs";
 import { gatedRest } from "../../../../lib/payments";
 import { checkSourcesFromUrl } from "../../../../lib/premium-sources";
@@ -22,7 +22,7 @@ async function handle(req: Request) {
     const own = isOwnRequest(req); // our own checks are not counted
     let q = withoutOwnParam(new URL(req.url).searchParams);
     // which options the call used (guard, basket, plain-sentence question): a count only, for the real-demand meter (lib/usage.ts)
-    for (const kind of checkDemandKinds(Object.fromEntries(q.entries()))) recordDemand(kind, { address: "rest", own, visitor: own ? null : visitorOf(req) });
+    for (const kind of checkDemandKinds(Object.fromEntries(q.entries()))) recordDemand(kind, { address: "rest", own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
     // a plain-sentence question fills the fields the query leaves out (the query's own fields win); it names what is missing if it cannot
     let understood: ReturnType<typeof applyQuestion>["understood"] | null = null;
     if (!q.get("items") && hasQuestion({ question: q.get("question") })) {
@@ -31,7 +31,7 @@ async function handle(req: Request) {
         understood = r.understood;
         q = new URLSearchParams(Object.entries(r.args).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)]));
       } catch (e) {
-        recordUsage({ tool: CHECK_TOOL, country: q.get("country"), key: "", status: statusOfError(e), own, visitor: own ? null : visitorOf(req) });
+        recordUsage({ tool: CHECK_TOOL, country: q.get("country"), key: "", status: statusOfError(e), own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
         throw e;
       }
     }
@@ -49,11 +49,11 @@ async function handle(req: Request) {
     try {
       result = await runCheckOrBasket(args, { categories: CATEGORIES, runCategory }, { baseUrl: baseUrl(req) });
     } catch (e) {
-      recordUsage({ tool: CHECK_TOOL, country: args.country, key: usageKey(args), status: statusOfError(e), own, visitor: own ? null : visitorOf(req) });
+      recordUsage({ tool: CHECK_TOOL, country: args.country, key: usageKey(args), status: statusOfError(e), own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
       throw e;
     }
     if (isBasketResult(result)) throw new Error("unexpected basket"); // unreachable: baskets are handled above
-    recordUsage({ tool: CHECK_TOOL, country: args.country, key: usageKey(args), status: statusOfAnswer(result.answer), own, visitor: own ? null : visitorOf(req) });
+    recordUsage({ tool: CHECK_TOOL, country: args.country, key: usageKey(args), status: statusOfAnswer(result.answer), own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
     const stale = result.answer.extra?.stale === true;
     const cache = stale ? Math.min(cat.cacheSeconds ?? 600, STALE_CACHE_SECONDS) : cat.cacheSeconds ?? 600;
     // Signed Price Proof (lib/proofs): only on a real verdict on an ok answer, time-boxed, never fails the check
@@ -75,12 +75,12 @@ async function handleBasket(q: URLSearchParams, req: Request, own: boolean) {
   try {
     result = await runCheckOrBasket(args, { categories: CATEGORIES, runCategory }, { baseUrl: baseUrl(req) });
   } catch (e) {
-    recordUsage({ tool: CHECK_TOOL, country: undefined, key: "", status: statusOfError(e), own, visitor: own ? null : visitorOf(req) });
+    recordUsage({ tool: CHECK_TOOL, country: undefined, key: "", status: statusOfError(e), own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
     throw e;
   }
   if (!isBasketResult(result)) throw new Error("unexpected single result");
   // one usage line per call; the basket itself has no country or status of its own
-  recordUsage({ tool: CHECK_TOOL, country: undefined, key: "", status: result.extra.basket.failed === result.items.length ? "error" : "ok", own, visitor: own ? null : visitorOf(req) });
+  recordUsage({ tool: CHECK_TOOL, country: undefined, key: "", status: result.extra.basket.failed === result.items.length ? "error" : "ok", own, visitor: own ? null : visitorOf(req), client: appNameOfRequest(req) });
   const stale = result.items.some((l) => l.result?.answer.extra?.stale === true);
   const seconds = Math.min(...result.items.map((l) => (l.result ? (CATEGORIES.find((c) => c.id === l.result!.input.category)?.cacheSeconds ?? 600) : 60)));
   return json(result, 200, stale ? Math.min(seconds, STALE_CACHE_SECONDS) : seconds, stale ? { "x-proofprice-stale": "snapshot=basket" } : {});

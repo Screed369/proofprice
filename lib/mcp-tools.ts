@@ -20,7 +20,7 @@ import { withDeadline } from "./http";
 import { SERVICE_VERSION, SITE_URL } from "./site/constants";
 import { historySources, checkSources } from "./premium-sources";
 import { gate, paymentHeaderFromMeta, premiumNote, readGateConfig, isAnswered, type PremiumKey } from "./payments";
-import { checkDemandKinds, isOwnClient, isOwnRequest, recordDemand, recordUsage, runWithOwnFlag, statusOfAnswer, statusOfError, usageClient, usageEnabled, usageKey, visitorOf } from "./usage";
+import { NAME_YOUR_APP, checkDemandKinds, isOwnClient, isOwnRequest, recordDemand, recordUsage, runWithOwnFlag, statusOfAnswer, statusOfError, usageClient, usageEnabled, usageKey, visitorOf } from "./usage";
 import type { UsageAddress, UsageContext } from "./usage";
 import { PROOF_META_KEY, proofFor } from "./proofs";
 import type { ProofKind } from "./proofs";
@@ -28,8 +28,15 @@ import type { ProofKind } from "./proofs";
 /** The same four hints on every tool: they read official sources and never change anything. */
 export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 
+export const COVERAGE_TOOL = "pricepaid_coverage";
+
 export const MCP_INSTRUCTIONS =
-  "Tools that return real prices actually paid, from official records, as a range with sample size, period, confidence and source. Cite the source and attribution line when you use a figure.";
+  "Tools that return real prices actually paid, from official records, as a range with sample size, period, confidence and source. Cite the source and attribution line when you use a figure. " +
+  NAME_YOUR_APP;
+
+/** The light address /api/mcp/homes: only what an agent needs to ask what homes and rent cost. The same tools, descriptions and handlers
+ *  as the main address, under the same public names. */
+export const HOMES_TOOLS = ["pricepaid_home_sales", "pricepaid_rent_prices", CHECK_TOOL, COVERAGE_TOOL] as const;
 
 export interface McpToolResult {
   content: { type: "text"; text: string }[];
@@ -55,8 +62,6 @@ export interface ToolSpec {
   /** The tool handler: never throws; failures come back as an isError result. */
   call(args: Record<string, unknown>): Promise<McpToolResult>;
 }
-
-export const COVERAGE_TOOL = "pricepaid_coverage";
 
 /** The lite address (/api/mcp/lite): only these existing tools, in this order. Agents choose the right tool less often as the list grows;
  *  this is the short list for the questions asked most (a price check, home sales, rents, fuel now, coverage). No new tool names. */
