@@ -91,6 +91,17 @@ test("index page: static docs/qqp links of the catalogue (since 27 Oct 2026)", (
   assert.equal(l[0].url, "https://datos.profeco.gob.mx/docs/qqp/QQP_2026.rar");
 });
 
+test("index page: yearly links without the QQP_ prefix (seen live 28 Nov 2026), other docs ignored", () => {
+  const html = `<a class="btn" href="docs/qqp/2025.rar">Descargar</a>
+  <a class="btn" href="docs/qqp/2026.rar">Descargar</a>
+  <a class="btn" href="docs/qqp/Metadatos.csv">Descargar</a>
+  <a class="btn" href="docs/qqp/QQP_diccionario_dataset.csv">Descargar</a>
+  <a class="btn" href="docs/comercio/diccionario_dataset.csv">Descargar</a>`;
+  const l = parseIndex(html);
+  assert.deepEqual(l.map((x) => x.year), [2026, 2025]);
+  assert.equal(l[0].url, "https://datos.profeco.gob.mx/docs/qqp/2026.rar");
+});
+
 test("matching: English and Spanish words, shorter names first, state aliases", () => {
   const { b } = built();
   const defs = defsFor(b.rows, "ALL");

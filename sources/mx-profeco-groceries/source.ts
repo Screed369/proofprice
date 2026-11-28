@@ -203,8 +203,9 @@ export function parseIndex(html: string): { year: number; url: string }[] {
     const href = m[1];
     out.push({ year: Number(y[1]), url: href.startsWith("http") ? href : new URL(href, FILE_BASE).toString() });
   }
-  // Catalogue layout since 27 Oct 2026: <a href="docs/qqp/QQP_2026.rar">
-  const re2 = /href=["']([^"']*\/QQP_(20\d{2})\.rar)["']/gi;
+  // Catalogue layout since 27 Oct 2026: <a href="docs/qqp/QQP_2026.rar">; since about 26 Nov 2026 the prefix is gone: <a href="docs/qqp/2026.rar">
+  // (seen in GitHub probe rep-mx1, 28 Nov 2026). Both spellings are read; the year must sit right before ".rar" so Metadatos and Diccionario never match.
+  const re2 = /href=["']([^"']*\/(?:QQP_)?(20\d{2})\.rar)["']/gi;
   while ((m = re2.exec(html))) {
     const href = m[1];
     out.push({ year: Number(m[2]), url: href.startsWith("http") ? href : new URL(href, FILE_BASE).toString() });
