@@ -6,11 +6,12 @@
 //   DATOS_TABLA/2058   ADR national and by hotel star category     (?nult=1, 3.6 KB)
 // A response is a JSON array of series: {COD, Nombre, FK_Unidad, Data:[{Fecha(epoch ms), FK_Periodo(month), Anyo, Valor, Secreto}]}.
 // Series come in pairs: the value in euro (FK_Unidad 7, name ends "Datum." or "Data.") and the annual variation rate in percent (FK_Unidad 135).
-// One small request per answer, no bulk file, no harvest needed: the API itself holds the monthly history back to 2008.
+// One small request per answer, no bulk file. A daily harvest keeps a copy of the newest month so that an INE timeout is answered from it (stale-if-error).
 
 import { buildStatisticAnswer, PriceAnswer } from "../../lib/answer";
 import { fetchJson, InputError, retryOnce, SourceError } from "../../lib/http";
-import type { SourceInfo } from "../../lib/plugin";
+import type { DailyRow, HarvestResult, SourceInfo } from "../../lib/plugin";
+import { NO_COUNT } from "../../lib/stats";
 
 export const API = "https://servicios.ine.es/wstempus/js/EN/DATOS_TABLA";
 export const TABLE_REGIONS = 2059;
@@ -278,4 +279,74 @@ export async function esHotels(input: HotelInput, o: FetchOpts = {}): Promise<Pr
     { area: match.value.area, scope: "region, province or tourist site", stars: null, value: match.value, variation: match.variation, table: match.table, others },
     { area, baseUrl: input.baseUrl },
   );
+}
+
+// ---------- harvest: a copy of the newest month, for stale-if-error ----------
+// INE sometimes times out for a cloud server. Without a library copy that is a 502; with one the answer is the same published figure.
+// Each row is one published average (n is NO_COUNT: INE gives no sample size). Rows are keyed by the normalised place name, plus its
+// aliases when they point to one place only, so historyKey can find a request's row without asking INE.
+
+export const ITEM = "adr";
+export const STAR_AREA = (n: number) => `stars-${n}`;
+export const NATIONAL_AREA = "national";
+
+/** The library key for a request, without the network. Null for a request the library cannot hold (stars together with an area). */
+export function hotelsHistoryKey(p: { area?: string; stars?: number }): { area: string; item: string; label: string } | null {
+  const area = p.area?.trim();
+  if (p.stars !== undefined) {
+    if (!Number.isInteger(p.stars) || p.stars < 1 || p.stars > 5) return null;
+    if (area && !isNational(area)) return null;
+    return { area: STAR_AREA(p.stars), item: ITEM, label: `Spain, ${p.stars}-star hotels, average daily rate` };
+  }
+  if (!area || isNational(area)) return { area: NATIONAL_AREA, item: ITEM, label: "Spain, average daily rate" };
+  return { area: norm(area), item: ITEM, label: `${area}, hotel average daily rate` };
+}
+
+/** Pure: the rows of one day's copy from the three parsed tables. Only series of the same month as the national figure are kept. */
+export function harvestRows(regions: Series[], sites: Series[], stars: Series[]): HarvestResult {
+  const nat = pickNational(regions);
+  if (!nat) throw new SourceError("INE returned no national hotel price; this source needs updating.");
+  const { year, month } = nat.value;
+  const rows: DailyRow[] = [];
+  const add = (area: string, v: number) => rows.push({ area, item: ITEM, n: NO_COUNT, median: v, low: v, high: v, min: v, max: v });
+  add(NATIONAL_AREA, nat.value.value);
+  for (const n of [1, 2, 3, 4, 5]) {
+    const r = pickStars(stars, n);
+    if (r && r.value.year === year && r.value.month === month) add(STAR_AREA(n), r.value.value);
+  }
+  const seen = new Set<string>([NATIONAL_AREA]);
+  // Region/province table first, then tourist sites: the same order findArea prefers.
+  for (const list of [regions, sites]) {
+    for (const s of list) {
+      if (s.kind !== "value" || s.stars !== null || s.area.toLowerCase() === "national") continue;
+      if (s.year !== year || s.month !== month) continue;
+      const key = norm(s.area);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      add(key, s.value);
+    }
+  }
+  // Aliases ("Madrid, Comunidad de" -> madrid) only where no real place already owns the name.
+  for (const list of [regions, sites]) {
+    for (const s of list) {
+      if (s.kind !== "value" || s.stars !== null || s.area.toLowerCase() === "national" || s.year !== year || s.month !== month) continue;
+      for (const a of aliases(s.area)) {
+        if (a.length < 3 || seen.has(a)) continue;
+        seen.add(a);
+        add(a, s.value);
+      }
+    }
+  }
+  return {
+    date: monthEnd(year, month),
+    currency: "EUR",
+    unit: "per occupied room per night",
+    rows,
+    note: `INE hotel survey, ${monthLabel(year, month)}: published average daily rates, not counts of bookings (INE gives no sample size).`,
+  };
+}
+
+export async function esHotelsHarvest(o: FetchOpts = {}): Promise<HarvestResult> {
+  const [regions, sites, stars] = await Promise.all([TABLE_REGIONS, TABLE_SITES, TABLE_STARS].map(async (id) => parseTable(await getJson(tableUrl(id), o))));
+  return harvestRows(regions, sites, stars);
 }

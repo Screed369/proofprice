@@ -1,6 +1,6 @@
 // Manifest: Spain hotel room prices (INE hotel survey, average daily rate). Logic lives in ./source.ts.
 import { defineSource, num, str } from "../../lib/plugin";
-import { INFO, esHotels } from "./source";
+import { INFO, esHotels, esHotelsHarvest, hotelsHistoryKey } from "./source";
 
 export default defineSource({
   info: INFO,
@@ -21,4 +21,10 @@ export default defineSource({
   method:
     "Spain hotels: the average daily rate that INE (the national statistics office) publishes every month from its hotel survey, the average price actually charged per occupied room per night, for Spain, a region, province or tourist site, or a star category for Spain. We pass on the latest published month with INE's change on a year earlier; it is an official average, not a range of bookings.",
   handle: (p, ctx) => esHotels({ area: str(p.area), stars: num(p.stars), baseUrl: ctx.baseUrl }),
+  // A daily copy of the newest month, so an INE timeout is answered from it (stale-if-error). One published average per row (n is NO_COUNT).
+  harvest: () => esHotelsHarvest(),
+  historyKey: (p) => hotelsHistoryKey({ area: str(p.area), stars: num(p.stars) }),
+  referenceDates: true,
+  staleMaxDays: 45,
+  nominalCounts: true,
 });

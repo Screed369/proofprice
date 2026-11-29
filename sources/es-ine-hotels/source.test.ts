@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { InputError } from "../../lib/http";
 import { categoryById, countriesFor, paramSchemas } from "../../lib/registry";
-import { esHotels, findArea, INFO, isNational, parseName, parseTable, TABLE_REGIONS, TABLE_SITES } from "./source";
+import { esHotels, esHotelsHarvest, hotelsHistoryKey, findArea, INFO, isNational, parseName, parseTable, TABLE_REGIONS, TABLE_SITES } from "./source";
 import * as F from "./fixtures";
 
 // Fixtures: real INE Tempus responses captured 2026-10-18 (latest month = August 2026).
@@ -97,4 +97,28 @@ test("es-ine-hotels: registered in the hotels category for ES", () => {
   assert.ok(countriesFor("hotels").includes("ES"));
   const schemas = paramSchemas(categoryById("hotels")!);
   assert.ok("area" in schemas && "stars" in schemas);
+});
+
+test("es-ine-hotels: the daily copy holds national, stars and places, and historyKey finds the same rows", async () => {
+  const h = await esHotelsHarvest(o);
+  assert.equal(h.date, "2026-08-31");
+  assert.equal(h.currency, "EUR");
+  const byArea = new Map(h.rows.map((r) => [r.area, r]));
+  assert.equal(byArea.get("national")?.median, 166.9);
+  assert.ok(h.rows.every((r) => r.item === "adr" && Number.isNaN(r.n) && r.median === r.low && r.low === r.high));
+  assert.ok(h.rows.length > 5);
+  // every key a request can map to for a place in the copy is a row of the copy
+  for (const q of [{}, { area: "Spain" }, { stars: 5 }, { stars: 4 }]) {
+    const k = hotelsHistoryKey(q)!;
+    if (q.stars === 5 || !q.stars) assert.ok(byArea.has(k.area), JSON.stringify(q));
+  }
+  const vit = hotelsHistoryKey({ area: "Vitoria-Gasteiz" })!;
+  assert.equal(byArea.get(vit.area)?.median, 114.73);
+  assert.equal(new Set(h.rows.map((r) => r.area)).size, h.rows.length, "no duplicate keys");
+});
+
+test("es-ine-hotels: historyKey refuses what the copy cannot hold", () => {
+  assert.equal(hotelsHistoryKey({ stars: 4, area: "Madrid" }), null);
+  assert.equal(hotelsHistoryKey({ stars: 9 }), null);
+  assert.equal(hotelsHistoryKey({ area: "  " })!.area, "national");
 });
