@@ -9,9 +9,9 @@ import { PRICE_TYPE_LABEL } from "./price-types";
 import { normaliseCountry } from "./countries";
 import { InputError, SourceError, isSourceOutage, withDeadline } from "./http";
 import { PriceAnswer, fmtMoney, METHOD_URL, withCategoryEvidence } from "./answer";
-import { readDaily, readMeta } from "./library/store";
+import { failingDays, readDaily, readMeta } from "./library/store";
 import { readHistoryMeta, readMonthly } from "./library/backfill";
-import { asFallback, staleAnswer } from "./stale";
+import { STALE_MAX_DAYS, STALE_MAX_DAYS_REFERENCE, asFallback, staleAnswer } from "./stale";
 import { MIN_PUBLISH, hasCount, passesGate } from "./stats";
 import { joinAnd } from "./text";
 
@@ -292,6 +292,29 @@ export const ANSWER_DEADLINE_MS = 40_000;
 /** The longest a fallback source may take once the primary has failed. With ANSWER_DEADLINE_MS this stays inside Vercel's 60 s. */
 export const FALLBACK_DEADLINE_MS = 15_000;
 
+/** How long to wait for a source whose collector has been failing and for which we hold a copy: callers get the copy fast. */
+export const FAILING_SOURCE_DEADLINE_MS = 12_000;
+
+/** Collector errors that mean the publisher is down or slow (not a data-check hold or a layout change, where the live answer may be fine). */
+const OUTAGE_LIKE = /timed out|timeout|could not reach|ECONN|ETIMEDOUT|HTTP 5\d\d|firewall/i;
+
+/** The wait for one live answer. Normally the full deadline. When the daily collector's last run failed with an outage-like error
+ *  within the copy window and the source can answer from the library, waiting 40 s only delays the same stale answer: the
+ *  live smoke showed 18 to 30 s waits for BR electricity, US Detroit and TW wholesale before the copy was served. */
+export function effectiveDeadlineMs(src: SourcePlugin, baseMs: number, now: Date = new Date()): number {
+  if (!src.harvest || !src.historyKey) return baseMs;
+  try {
+    const meta = readMeta(src.info.id);
+    if (!meta?.last_error || !OUTAGE_LIKE.test(meta.last_error)) return baseMs;
+    const days = failingDays(meta, now);
+    const window = Math.min(Math.max(src.staleMaxDays ?? STALE_MAX_DAYS, STALE_MAX_DAYS), STALE_MAX_DAYS_REFERENCE);
+    if (days === null || days > window) return baseMs;
+    return Math.min(baseMs, FAILING_SOURCE_DEADLINE_MS);
+  } catch {
+    return baseMs;
+  }
+}
+
 export interface RunOptions {
   /** Replaces ANSWER_DEADLINE_MS. Tests pass a few milliseconds. */
   deadlineMs?: number;
@@ -378,7 +401,7 @@ async function runCategoryRaw(cat: CategoryPlugin, params: Params, ctx: HandleCo
   const { src, prepared } = picked;
   const deadlineMs = opts.deadlineMs ?? ANSWER_DEADLINE_MS;
   try {
-    return await handleWithin(src, prepared, ctx, deadlineMs);
+    return await handleWithin(src, prepared, ctx, opts.deadlineMs === undefined ? effectiveDeadlineMs(src, deadlineMs) : deadlineMs);
   } catch (err) {
     if (err instanceof InputError) throw withBadRequestHelp(cat, params, err);
     if (!isSourceOutage(err)) throw err;
