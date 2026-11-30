@@ -382,7 +382,14 @@ async function postTable(body: unknown, o: CsbOptions): Promise<unknown> {
     return await post(TABLE_URL, body);
   } catch (e) {
     if (e instanceof InputError) throw e;
-    return await post(TABLE_URL_EN, body);
+    try {
+      return await post(TABLE_URL_EN, body);
+    } catch (e2) {
+      // The English path answers HTTP 400 now. Report the Latvian path's real failure (a timeout is an outage, so the stale copy
+      // answers); a 400 from the dead English path must not hide it (it set the library error to "HTTP 400" on 29 Nov).
+      if (e2 instanceof InputError || /HTTP 400/.test(String((e2 as Error)?.message))) throw e;
+      throw e2;
+    }
   }
 }
 

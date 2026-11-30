@@ -208,3 +208,10 @@ test("manifest: harvests with reference dates and a history key", () => {
   assert.equal(manifest.referenceDates, true);
   assert.equal(manifest.nominalCounts, true);
 });
+
+test("when the Latvian path times out and the English path answers 400, the timeout is reported (so the stale copy answers)", async () => {
+  await assert.rejects(
+    () => lvCsbPrices({ item: "milk", today: TODAY }, { poster: async (url) => { if (url === TABLE_URL) throw new Error("Could not reach the official source (UND_ERR_CONNECT_TIMEOUT)"); throw new Error("Source returned HTTP 400 (Bad Request)"); } }),
+    /UND_ERR_CONNECT_TIMEOUT/,
+  );
+});
