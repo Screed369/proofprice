@@ -13,6 +13,7 @@ import { libraryDates, readMeta, writeDaily, writeMeta, SourceMeta } from "../li
 import { passesGate } from "../lib/stats";
 import { harvestOrder, isKnownOutage } from "../lib/library/harvest-order";
 import { harvestConcurrency, laneOf, runLanes } from "../lib/library/harvest-pool";
+import { shouldRetry } from "../lib/library/harvest-retry";
 
 const TIMEOUT_MS = 10 * 60 * 1000;
 // A source that already failed on its previous harvest (a known outage) runs after the healthy ones, and the
@@ -53,7 +54,10 @@ async function main() {
   // healthy sources first, known outages last; inside each group the longest-waiting source first, so a source skipped by the
   // time budget leads the queue next run instead of being skipped every day (lib/library/harvest-order.ts)
   const ordered = harvestOrder(targets, (id) => readMeta(id));
-  const harvestOne = async (s: (typeof ordered)[number]): Promise<void> => {
+  // New transient failures (timeout, reset, 502/503) of this run: tried once more at the end, see lib/library/harvest-retry.ts
+  const retryLater = new Map<string, { source: (typeof ordered)[number]; line: string }>();
+  let retrying = false;
+  const harvestOne = async (s: (typeof ordered)[number]): Promise<string> => {
     const id = s.info.id;
     const started = new Date().toISOString();
     const prev: SourceMeta = readMeta(id) ?? {
@@ -87,7 +91,9 @@ async function main() {
         ...(check && Object.keys(check.heldStreak).length ? { held_streak: check.heldStreak } : {}),
       });
       ok++;
-      report.push(`${check?.held.length ? "HELD" : "OK  "} ${id}: ${rows} rows for ${result.date} (${dates.length} days held)${check?.message ? ` | ${check.message}` : ""}`);
+      const okLine = `${check?.held.length ? "HELD" : "OK  "} ${id}: ${rows} rows for ${result.date} (${dates.length} days held)${check?.message ? ` | ${check.message}` : ""}`;
+      if (!retrying) report.push(okLine);
+      return okLine;
     } catch (e: any) {
       // SourceError keeps the network cause (ENOTFOUND, certificate errors, UND_ERR_CONNECT_TIMEOUT) in `detail`; put short ones in the
       // recorded error so "Could not reach the official source" always says why (pt-ine-rents / pt-home-prices hid theirs, 27-28 Oct).
@@ -96,17 +102,45 @@ async function main() {
       writeMeta(id, { ...prev, last_harvest_at: started, last_error: msg });
       // A source that was already failing on the previous harvest is a known outage (recorded in meta.json and /api/v1/library, and
       // in Notion by the Monitor): it is reported as DOWN and does not count towards the workflow's "more than 3 new failures" alarm.
-      report.push(`${prev.last_error && prev.last_harvest_at && !prev.last_error.startsWith("Data check held back") ? "DOWN" : "FAIL"} ${id}: ${msg}`);
+      const line = `${prev.last_error && prev.last_harvest_at && !prev.last_error.startsWith("Data check held back") ? "DOWN" : "FAIL"} ${id}: ${msg}`;
+      if (!retrying) {
+        report.push(line);
+        if (shouldRetry(prev.last_error, msg)) retryLater.set(id, { source: s, line });
+      }
+      return line;
     }
   };
   const concurrency = harvestConcurrency(process.env.HARVEST_CONCURRENCY);
   await runLanes(ordered, {
     concurrency,
     laneOf: (s) => laneOf(s.info.id),
-    run: harvestOne,
+    run: async (s) => {
+      await harvestOne(s);
+    },
     expired: () => Date.now() - runStart > DEADLINE_MS,
     onSkip: (s) => report.push(`SKIP ${s.info.id}: not started, the run's ${DEADLINE_MS / 60000}-minute budget was used up (it is collected on the next run)`),
   });
+  // One early second try for sources that just hit a passing network error, while there is still time in the budget.
+  // A pass replaces its FAIL line with RETRY-OK; a source that fails again keeps the FAIL line.
+  if (retryLater.size && Date.now() - runStart < DEADLINE_MS) {
+    retrying = true;
+    const again = [...retryLater.values()];
+    const okBefore = ok;
+    await runLanes(again.map((r) => r.source), {
+      concurrency,
+      laneOf: (s) => laneOf(s.info.id),
+      run: async (s) => {
+        const line = await harvestOne(s);
+        if (/^(OK|HELD)/.test(line)) {
+          const entry = retryLater.get(s.info.id)!;
+          report[report.indexOf(entry.line)] = `RETRY-${line.trim()}`;
+        }
+      },
+      expired: () => Date.now() - runStart > DEADLINE_MS,
+      onSkip: () => {},
+    });
+    report.push(`RETRY ${again.length} source(s) tried a second time, ${ok - okBefore} recovered`);
+  }
   // the five slowest sources, so the next person sees what eats the time budget
   const slow = durations.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, ms]) => `${id} ${Math.round(ms / 1000)}s`);
   if (slow.length) report.push(`TIME slowest sources: ${slow.join(", ")}; total ${Math.round((Date.now() - runStart) / 60000)} min, ${concurrency} at a time`);
