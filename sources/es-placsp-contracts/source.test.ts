@@ -137,8 +137,8 @@ test("harvest refuses to store a partial window and reports a read failure", asy
 test("a Sunday or Monday collection looks back to Friday (1 Nov 2026 Sunday found no awards and failed twice)", async () => {
   assert.equal(windowDaysFor("2026-11-01"), 2); // Sunday
   assert.equal(windowDaysFor("2026-11-02"), 3); // Monday
-  assert.equal(windowDaysFor("2026-11-03"), 1); // Tuesday
-  assert.equal(windowDaysFor("2026-10-31"), 1); // Saturday
+  assert.equal(windowDaysFor("2026-11-03"), 2); // Tuesday
+  assert.equal(windowDaysFor("2026-10-31"), 2); // Saturday
   const f = fileOf("", [1, 2, 3, 4, 5], "2026-10-23T10:00:00+02:00"); // awards dated Friday 23 Oct
   const sunday = await esContractsHarvest(new Date("2026-10-25T03:17:00Z"), { open: async () => [f] });
   assert.equal(sunday.date, "2026-10-25");
@@ -162,7 +162,7 @@ test("answer: median and range from the library, period and labels, and clear er
     assert.equal(a.price?.median, 54000);
     assert.equal(a.price?.currency, "EUR");
     assert.equal(a.sample_size, 130);
-    assert.deepEqual(a.period, { from: "2026-10-23", to: "2026-10-24" });
+    assert.deepEqual(a.period, { from: "2026-10-22", to: "2026-10-24" });
     assert.match(a.summary, /not unit prices/);
     assert.equal((await esContracts({ what: "laptops" })).status, "no_matches");
     await assert.rejects(esContracts({ what: "unicorns" }), InputError);
@@ -183,7 +183,7 @@ test("answer: a thin newest day falls back to the newest earlier day with 5+ awa
     const a = await esContracts({ what: "works", cpv: "45" });
     assert.equal(a.status, "ok");
     assert.equal(a.price?.median, 172232);
-    assert.deepEqual(a.period, { from: "2026-10-23", to: "2026-10-24" });
+    assert.deepEqual(a.period, { from: "2026-10-22", to: "2026-10-24" });
     assert.match(a.method ?? "", /fewer than 5 awards/);
     assert.equal((a.extra as any).fell_back_to_earlier_day, "2026-10-24");
     // older than a week: still no matches

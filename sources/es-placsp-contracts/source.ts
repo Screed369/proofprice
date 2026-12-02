@@ -39,7 +39,7 @@ export const INFO: SourceInfo = {
 };
 
 export const FEED_URL = "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom";
-export const WINDOW_DAYS = 1;
+export const WINDOW_DAYS = 2; // 2 Dec 2026 00:26 UTC: a 1-day window held no awards yet (day not started), so the collector flagged an error every night
 export const MIN_VALUE = 500;
 export const MAX_VALUE = 1_000_000_000;
 export const UNIT = "per contract, total awarded price without VAT";
@@ -68,7 +68,7 @@ function tag(xml: string, name: string): string {
 }
 
 /** Days to read back from a collection date. Public buyers publish awards on working days, so a Sunday or Monday collection looks back
- *  to Friday (1 Nov 2026, a Sunday, found no awards dated 31 Oct or 1 Nov and the collector failed twice). Saturday and weekdays: 1 day. */
+ *  to Friday (1 Nov 2026, a Sunday, found no awards dated 31 Oct or 1 Nov and the collector failed twice). Saturday and weekdays: 2 days (a 1-day window is empty in the early-morning UTC run, which showed as a collector error). */
 export function windowDaysFor(today: string): number {
   const dow = new Date(today + "T00:00:00Z").getUTCDay(); // 0 Sunday .. 6 Saturday
   if (dow === 0) return 2;
