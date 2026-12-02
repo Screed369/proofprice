@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseList, parseCsv, parsePrice, nameKey, fileDate, esDailyRows, esAnswerFromRow, esKey, esHistoryKey } from "./source";
+import { parseList, parseCsv, parsePrice, nameKey, fileDate, esDailyRows, esAnswerFromRow, esKey, esHistoryKey, CSV_URL } from "./source";
 
 // Rows copied from the live Nomenclator CSV (comma, quoted fields, decimal point), probed 18 Oct 2026 with especialidad=PARACETAMOL,
 // plus the device row seen in the unfiltered file (code 400058, not a medicine).
@@ -56,4 +56,10 @@ test("es-medicines keys and answer", () => {
   assert.doesNotMatch(a.summary, /paid|sold for/);
   assert.equal((esAnswerFromRow(row, { key: "paracetamol", today: "2026-11-01" }).extra as any).stale, true);
   assert.equal(esAnswerFromRow({ ...row, n: 4 }, { key: "paracetamol", today: "2026-10-18" }).status, "insufficient_data");
+});
+
+// 2 Dec 2026: Sanidad moved the export from /profesionales/ to /farmacia/; the old path answers 200 with an EMPTY text/html body,
+// which made the collector fail with "0 packs" from 1 Dec. Keep the working path.
+test("CSV_URL points at the current /farmacia/ export", () => {
+  assert.match(CSV_URL, /^https:\/\/www\.sanidad\.gob\.es\/farmacia\/nomenclator\.do\?metodo=buscarProductos/);
 });

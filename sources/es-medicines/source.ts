@@ -23,14 +23,14 @@ export const INFO: SourceInfo = {
   licence: "Reuse allowed incl. commercial use with the source cited and the date of last update (Sanidad legal notice, no named licence)",
   licence_url: "https://www.sanidad.gob.es/avisoLegal/home.htm",
   attribution: "Fuente: Ministerio de Sanidad, Nomenclator de facturacion de medicamentos y productos sanitarios; data not altered.",
-  homepage: "https://www.sanidad.gob.es/profesionales/nomenclator.do",
+  homepage: "https://www.sanidad.gob.es/farmacia/nomenclator.do",
   limits:
     "Regulated maximum public prices per pack including VAT, not market transactions. Only medicines billed to the national health service (prescription medicines and some others); " +
     "devices, magistral formulas, hospital-only and discontinued (BAJA) packs are left out. Each pack counts once, so a range spans all pack sizes and strengths of one ingredient or brand; " +
     "it is a spread of list prices, not of what people paid. The patient's co-payment share is not included.",
 };
 
-export const CSV_URL = "https://www.sanidad.gob.es/profesionales/nomenclator.do?metodo=buscarProductos&especialidad=%25%25%25&d-4015021-e=1&6578706f7274=1";
+export const CSV_URL = "https://www.sanidad.gob.es/farmacia/nomenclator.do?metodo=buscarProductos&especialidad=%25%25%25&d-4015021-e=1&6578706f7274=1";
 export const MAX_KEYS = 3000; // library size guard: the names with the most packs
 const SKIP_FIRST = new Set(["acido", "vitamina", "sodio", "potasio", "calcio", "hidroxido", "cloruro", "sulfato"]);
 
