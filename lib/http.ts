@@ -55,6 +55,45 @@ export async function retryOnce<T>(work: (attempt: number) => Promise<T>, backof
   }
 }
 
+/** Ask a slow publisher with two overlapping tries instead of two back-to-back ones. The first try gets `firstMs`; if it has not
+ *  answered after `hedgeAfterMs` (or fails with an outage-like error earlier) a second try starts WITHOUT cancelling the first, with
+ *  `secondMs`. The first success wins. A 4xx or format error from either try is thrown at once (never retried).
+ *  Why: the World Bank API answers a cold request in 8-12 s and the same request again in 0.2 s once its cache is warm, so two
+ *  sequential 8 s tries both aborted before the cache filled (smoke 4 Dec 2026: five World Bank examples answered 502 after 16 s,
+ *  and passed minutes later). Overlapping tries let the cold one finish while a second one picks up the warmed cache. */
+export async function overlappingTries<T>(
+  once: (timeoutMs: number) => Promise<T>,
+  opts: { firstMs: number; hedgeAfterMs: number; secondMs: number },
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let started = 1;
+    let failed = 0;
+    let firstError: unknown;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      fn();
+    };
+    const fail = (err: unknown) => {
+      if (firstError === undefined) firstError = err;
+      failed++;
+      if (!isSourceOutage(err)) return done(() => reject(err));
+      if (started === 1) return launchSecond(); // the first try failed early: do not wait for the hedge timer
+      if (failed >= started) done(() => reject(firstError));
+    };
+    const launchSecond = () => {
+      if (settled || started >= 2) return;
+      started = 2;
+      once(opts.secondMs).then((v) => done(() => resolve(v)), fail);
+    };
+    once(opts.firstMs).then((v) => done(() => resolve(v)), fail);
+    timer = setTimeout(launchSecond, opts.hedgeAfterMs);
+  });
+}
+
 export class SourceError extends Error {
   detail?: string;
   /** HTTP status the official source answered with, when the failure was an HTTP error. 504 means we gave up waiting for it (runCategory's deadline). */

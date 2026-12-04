@@ -11,7 +11,7 @@
 // Countries already served by the OECD/Eurostat source (oecd-price-levels) are left to it, so no request is ever ambiguous.
 
 import { buildStatisticAnswer, PriceAnswer } from "../../lib/answer";
-import { InputError, SourceError } from "../../lib/http";
+import { InputError, overlappingTries, SourceError } from "../../lib/http";
 import type { SourceInfo } from "../../lib/plugin";
 
 export const INFO: SourceInfo = {
@@ -288,14 +288,10 @@ export function retryable(err: any): boolean {
   return !(Number.isFinite(status) && status >= 400 && status < 500);
 }
 
-/** One retry (smoke 15 Nov 2026: a single World Bank call timed out at 15 s and the IN example answered 502 while the next call was fine). Two tries of 8 s fit the same budget. */
+/** Two overlapping tries (see overlappingTries in lib/http.ts): a cold World Bank call takes 8-12 s, the same call again 0.2 s.
+ *  The first try may run 18 s, a second starts after 6 s without cancelling it. Worst case 24 s, inside the 40 s answer budget. */
 export async function liveJson(url: string, once: (u: string, ms: number) => Promise<any> = liveJsonOnce): Promise<any> {
-  try {
-    return await once(url, 8000);
-  } catch (err: any) {
-    if (!retryable(err)) throw err;
-    return await once(url, 8000);
-  }
+  return overlappingTries((ms) => once(url, ms), { firstMs: 18000, hedgeAfterMs: 6000, secondMs: 18000 });
 }
 
 const CACHE = new Map<string, { at: number; json: any }>();

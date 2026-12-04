@@ -7,7 +7,7 @@
 // (value + measure "average", range fields null, sample_size null) with confidence "low" because it is a model, not a transaction.
 
 import { buildStatisticAnswer, fmtMoney, PriceAnswer } from "../../lib/answer";
-import { InputError, SourceError, fetchJson } from "../../lib/http";
+import { InputError, SourceError, fetchJson, overlappingTries } from "../../lib/http";
 import type { SourceInfo } from "../../lib/plugin";
 
 export const INFO: SourceInfo = {
@@ -177,14 +177,11 @@ export function retryable(err: any): boolean {
   return !(Number.isFinite(status) && status >= 400 && status < 500);
 }
 
-/** One retry (smoke 17 Nov 2026: the IE and US examples answered 502 after a 15 s World Bank timeout, and passed live minutes later). Two tries of 8 s fit the same budget. */
+/** Two overlapping tries (see overlappingTries in lib/http.ts). Smoke 17 Nov and 4 Dec 2026: IE, SG and the price-levels examples answered 502 after 16 s
+ *  (two sequential 8 s tries) and passed minutes later, because a cold World Bank call takes 8-12 s and the same call again 0.2 s.
+ *  First try 18 s, a second after 6 s without cancelling it: worst case 24 s, inside the 40 s answer budget. */
 export async function liveWithRetry(url: string, once: (u: string, ms: number) => Promise<any> = (u, ms) => fetchJson(u, { headers: { accept: "application/json" } }, ms)): Promise<any> {
-  try {
-    return await once(url, 8000);
-  } catch (err: any) {
-    if (!retryable(err)) throw err;
-    return await once(url, 8000);
-  }
+  return overlappingTries((ms) => once(url, ms), { firstMs: 18000, hedgeAfterMs: 6000, secondMs: 18000 });
 }
 const live: Fetcher = (url) => liveWithRetry(url);
 
