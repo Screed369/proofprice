@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { HARVEST_MIN_N, aggregateAll, contractOf, INFO, itemsOf, listPage, uaContracts, uaContractsHarvest, windowStart } from "./source";
-import { writeDaily, writeMeta } from "../../lib/library/store";
+import { rowsToCsv, writeDaily, writeMeta } from "../../lib/library/store";
 import { InputError, SourceError } from "../../lib/http";
 
 // Shape copied from the live Prozorro API 2.5, checked 2026-10-21 and 2026-10-23 (list: id/dateModified/status; detail: data{...}).
@@ -143,4 +143,25 @@ test("INFO: CC BY 4.0, contract prices, no suppliers", () => {
   assert.equal(INFO.price_type, "contract_price");
   assert.match(INFO.limits, /suppliers and buyers are never read/);
   assert.match(INFO.attribution, /data\.gov\.ua/);
+});
+
+test("a purchase missing from a thin newest day is answered from the newest earlier day that has it (labelled with that date)", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "uaproz-thin-"));
+  process.env.PROOFPRICE_LIBRARY_DIR = dir;
+  try {
+    const row = (date: string, item: string, n: number, median: number) => ({ date, area: "ALL", item, n, median, low: median / 2, high: median * 3, min: 1000, max: 9e6 });
+    const d = path.join(dir, INFO.id, "daily");
+    mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(d, "2026-12.csv"), rowsToCsv([row("2026-12-03", "laptops", 40, 90000), row("2026-12-05", "cpv-30", 18, 100476)]));
+    writeMeta(INFO.id, { source: INFO.id, currency: "UAH", unit: "per contract", first_date: "2026-12-03", last_date: "2026-12-05", days: 2, last_harvest_at: "x", last_rows: 1, last_ok_at: "x", last_error: null });
+    const a = await uaContracts({ what: "laptops" });
+    assert.equal(a.status, "ok");
+    assert.equal(a.price?.median, 90000);
+    assert.equal(a.period?.to, "2026-12-03");
+    // nothing within the 6 days: still no_matches, not an error
+    writeFileSync(path.join(d, "2026-12.csv"), rowsToCsv([row("2026-11-20", "laptops", 40, 90000), row("2026-12-05", "cpv-30", 18, 100476)]));
+    assert.equal((await uaContracts({ what: "laptops" })).status, "no_matches");
+  } finally {
+    delete process.env.PROOFPRICE_LIBRARY_DIR;
+  }
 });

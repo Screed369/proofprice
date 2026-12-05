@@ -13,7 +13,7 @@ import { InputError, SourceError, fetchJson } from "../../lib/http";
 import type { DailyRow, HarvestResult, SourceInfo } from "../../lib/plugin";
 import { buildAnswer, fmtMoney, PriceAnswer } from "../../lib/answer";
 import { summarise } from "../../lib/stats";
-import { readLatestDay } from "../../lib/library/store";
+import { readLatestDay, readRowsOnDates } from "../../lib/library/store";
 import { cleanCpv, cpvStem, matchPurchase, PURCHASES } from "../../categories/contracts/purchases";
 
 export const INFO: SourceInfo = {
@@ -42,6 +42,8 @@ export const INFO: SourceInfo = {
 export const API = "https://public-api.prozorro.gov.ua/api/2.5/contracts";
 export const WINDOW_DAYS = 90;
 export const MIN_VALUE = 1_000;
+/** How many days back an answer may reach when the newest day lacks the asked purchase (thin weekend samples). */
+const FALLBACK_DAYS = 6;
 export const MAX_VALUE = 10_000_000_000;
 export const MAX_CONTRACTS = 3000;
 // A product group seen in fewer than this many contracts of the sample is not stored: with 5 or 6 contracts the median swung 3x to 60x
@@ -220,10 +222,21 @@ export async function uaContracts(input: UaInput): Promise<PriceAnswer> {
     label = `${p.label} contracts`;
     matched = { matched_purchase: p.id };
   }
-  const day = readLatestDay(INFO.id);
+  let day = readLatestDay(INFO.id);
   if (!day) throw new SourceError("Ukrainian contract prices have not been collected yet; the daily collector fills them. Try again tomorrow.");
+  // The daily sample is thin on weekends and holidays (Sat 5 Dec 2026 had only 7 product groups with 10+ contracts), so a common purchase
+  // can be missing from the newest day only. Use the newest of the last FALLBACK_DAYS days that has it; the period shows which day.
+  let row = day.rows.find((r) => r.area === "ALL" && r.item === item);
+  if (!row) {
+    const t = Date.parse(`${day.date}T00:00:00Z`);
+    const dates = Array.from({ length: FALLBACK_DAYS }, (_, i) => new Date(t - (i + 1) * 86_400_000).toISOString().slice(0, 10));
+    const older = readRowsOnDates(INFO.id, dates).filter((r) => r.area === "ALL" && r.item === item).sort((a, b) => (a.date < b.date ? 1 : -1));
+    if (older.length) {
+      row = older[0];
+      day = { date: older[0].date, rows: [] };
+    }
+  }
   const from = windowStart(day.date);
-  const row = day.rows.find((r) => r.area === "ALL" && r.item === item);
   const summary = row ? { count: row.n, median: row.median, low: row.low, high: row.high, min: row.min, max: row.max } : null;
   return buildAnswer({
     source: INFO,
