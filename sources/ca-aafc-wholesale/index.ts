@@ -21,8 +21,8 @@ export default defineSource({
   },
   examples: [
     { params: { country: "CA", product: "apples" } },
-    // Vancouver is quoted every week in the library (Calgary and Edmonton drop out of some weeks), so this example does not 400 on a thin week.
-    { params: { country: "CA", product: "carrots", market: "Vancouver" } },
+    // No market here on purpose: AAFC drops centres from some weeks (27 Nov 2026 had only Calgary and Winnipeg, so Vancouver and, before that, Calgary examples 400ed). Any centre-specific example breaks the smoke test on a thin week.
+    { params: { country: "CA", product: "carrots" } },
   ],
   method: METHOD,
   harvest: caAafcHarvest,

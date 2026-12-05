@@ -85,3 +85,9 @@ test("an unknown product says what we hold and returns no price", () => {
   assert.equal(a.status, "no_matches");
   assert.match(a.summary, /Beets/);
 });
+
+test("a real centre that AAFC did not quote this week gets a plain explanation, not 'not recognised'", () => {
+  const thin = { ...snap, byArea: new Map([...snap.byArea].filter(([k]) => k !== "Vancouver")) };
+  assert.throws(() => caAafcAnswer(thin, { product: "carrots", market: "Vancouver" }), /did not quote the Vancouver wholesale centre/);
+  assert.throws(() => caAafcAnswer(thin, { product: "carrots", market: "Toronto" }), /Not recognised: Toronto/);
+});

@@ -251,7 +251,12 @@ export function caAafcAnswer(snap: Snapshot, q: CaQuery): PriceAnswer {
   const area = centreKey(snap, q.market);
   const centres = [...snap.byArea.keys()].filter((a) => a !== NATIONAL).sort();
   if (!area) {
-    throw new InputError(`market must be one of the AAFC wholesale centres: ${centres.join(", ")}; leave it out for all centres together. Not recognised: ${q.market}.`);
+    const known = ["calgary", "edmonton", "vancouver", "winnipeg"].includes(clean(q.market ?? "").replace(/^wholesale-?\s*/, ""));
+    throw new InputError(
+      known
+        ? `AAFC did not quote the ${q.market} wholesale centre in the week of ${snap.date}; centres quoted that week: ${centres.join(", ")}. Leave market out to see all quoted centres together.`
+        : `market must be one of the AAFC wholesale centres: ${centres.join(", ")}; leave it out for all centres together. Not recognised: ${q.market}.`,
+    );
   }
   const base = { source: INFO, query: { country: "CA", product: asked, ...(area === NATIONAL ? {} : { market: area }) }, measure: "median" as const, currency: "CAD", unit: "per kg", method: METHOD, baseUrl: q.baseUrl };
   const here = snap.byArea.get(area) ?? new Map<string, DailyRow>();
