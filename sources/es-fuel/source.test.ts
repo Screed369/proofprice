@@ -241,6 +241,28 @@ test("ES: country-only question (/api/v1/fuel?country=ES&fuel=diesel) answers wi
   }
 });
 
+test("ES: country-only question with the ministry down answers from our copy of up to 7 days, labelled stale", async () => {
+  const { esFuelNow } = await import("./source");
+  const lib = fs.mkdtempSync(path.join(os.tmpdir(), "es-lib-stale-"));
+  const day = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
+  fs.mkdirSync(path.join(lib, "es-fuel", "daily"), { recursive: true });
+  const header = "date,area,item,n,median,low,high,min,max";
+  fs.writeFileSync(path.join(lib, "es-fuel", "daily", day.slice(0, 7) + ".csv"), header + "\n" + day + ",ALL,diesel,9000,1.55,1.45,1.70,1.30,1.95\n");
+  const prevLib = process.env.PROOFPRICE_LIBRARY_DIR;
+  process.env.PROOFPRICE_LIBRARY_DIR = lib;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("down", { status: 503 })) as typeof fetch;
+  try {
+    const a = await esFuelNow({ fuel: "diesel" });
+    assert.equal(a.status, "ok");
+    assert.equal((a.extra as any).stale, true);
+    assert.match(a.summary, new RegExp("our copy of " + day));
+  } finally {
+    globalThis.fetch = realFetch;
+    if (prevLib === undefined) delete process.env.PROOFPRICE_LIBRARY_DIR; else process.env.PROOFPRICE_LIBRARY_DIR = prevLib;
+  }
+});
+
 // Shape copied from the live ministry list on 8 Nov 2026 (Listados/Municipios/, 8,112 rows, about 1 MB).
 const muniSample = [
   { IDMunicipio: "1", IDProvincia: "01", IDCCAA: "16", Municipio: "Alegría-Dulantzi", Provincia: "ARABA/ÁLAVA", CCAA: "País Vasco" },

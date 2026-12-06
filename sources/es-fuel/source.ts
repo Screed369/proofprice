@@ -315,12 +315,15 @@ export async function esNationalNow(fuel: Fuel, baseUrl?: string): Promise<Price
   } catch {
     summary = null;
   }
+  let staleCopy = false;
   if (!summary || summary.count < 5 || !day) {
-    const row = nationalRow("es-fuel", fuel);
+    // The ministry is down: our copy of the last 7 days (the same window as every other stale-if-error answer), dated in the answer.
+    const row = nationalRow("es-fuel", fuel, new Date(), "ALL", 7);
     if (!row) return null;
     summary = row.summary;
     day = row.date;
     source = `our daily copy of ${row.date}`;
+    staleCopy = Date.now() - Date.parse(row.date + "T00:00:00Z") > 2 * 86400000;
   }
   const note = `No area was given, so this is the national figure for ${whole} (${summary.count} stations). Give a postcode, province (area=Madrid) or town for a local range.`;
   const a = buildAnswer({
@@ -334,9 +337,10 @@ export async function esNationalNow(fuel: Fuel, baseUrl?: string): Promise<Price
     describe: (x) =>
       `${FUEL_LABEL[fuel]} in ${whole}: current posted pump prices (taxes included) have a median of ${fmtMoney(x.median, "EUR")} ${unit}; typical range (10th–90th percentile) ${fmtMoney(x.low, "EUR")}–${fmtMoney(x.high, "EUR")} across stations.`,
     baseUrl,
-    extra: { national: true, widened_to: whole, stations_counted: summary.count },
+    extra: { national: true, widened_to: whole, stations_counted: summary.count, ...(staleCopy ? { stale: true, as_of: day } : {}) },
   });
-  return { ...a, summary: `${note} ${a.summary}`, notice: `${note} ${a.notice}` };
+  const staleNote = staleCopy ? ` The ministry feed could not be reached, so this is our copy of ${day}.` : "";
+  return { ...a, summary: `${note}${staleNote} ${a.summary}`, notice: `${note}${staleNote} ${a.notice}` };
 }
 
 const ES_NICHE = new Set<Fuel>(["lpg", "methane"]);
