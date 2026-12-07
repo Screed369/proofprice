@@ -16,6 +16,7 @@ export function proofsLlmsLines(base: string): string[] {
     `- Claims: iss, iat, exp, jti, kind (answer | check), tool, query, result {category, country, area, item, currency, unit, value, measure, median, p10, p90, n (or "no_count"), period, as_of, price_type, stale, verdict and asked price for checks}, sources [{id, name, licence}], answer_sha256 (SHA-256 of the answer as canonical JSON: keys sorted, no whitespace) and the statement "${PROOF_STATEMENT}"`,
     "- Only ok answers and real verdicts are signed: never errors, no_matches, insufficient_data or cannot_judge. An answer from ProofPrice's own copy (the official source did not respond) is signed with stale: true.",
     `- How it works, with code: ${base}${PROOFS_PAGE}`,
+    `- Open spec of the format (header, claims, answer hash, keys, offline check): ${base}/proofs/spec (also docs/price-proof-spec.md in the repository)`,
   ];
 }
 

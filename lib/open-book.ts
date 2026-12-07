@@ -66,6 +66,7 @@ export const PUBLIC_PATHS = [
   "/pricing",
   "/trust",
   "/proofs",
+  "/proofs/spec",
   "/scoreboard",
   "/press",
   "/this-week",
@@ -92,6 +93,8 @@ const STATIC_CHANGE: Record<string, Freq> = {
   "/pricing": "weekly",
   "/pricing.json": "weekly",
   "/trust": "monthly",
+  "/proofs": "monthly",
+  "/proofs/spec": "monthly",
   "/scoreboard": "weekly",
   "/press": "monthly",
   "/this-week": "daily",
@@ -239,7 +242,8 @@ Contact: ${CONTACT}
 - Sources, licences and attribution (every source with its publisher, licence and limits): ${baseUrl}/sources
 - Pricing (free forever, premium calls, how agents pay with x402): ${baseUrl}/pricing (JSON: ${baseUrl}/pricing.json)
 - Pay with any token: ${ANY_TOKEN_NOTE} (${baseUrl}/pricing#any-token)
-- How we earn trust (rules, checks before a source goes live, corrections): ${baseUrl}/trust
+- How we earn trust (live figures on freshness, errors and licences; rules; checks before a source goes live; corrections): ${baseUrl}/trust
+- Open Price Proof Spec (the Signed Price Proof format, v1: header, claims, answer hash, keys, how to check offline): ${baseUrl}/proofs/spec
 - Press (plain description, live facts, logo files, contact): ${baseUrl}/press
 - What people paid this week (biggest week-on-week moves in fuel, energy and homes, from the price library): ${baseUrl}/this-week
 - Status of the price library and sources (last collection, days held, last error): ${baseUrl}/status

@@ -84,6 +84,12 @@ export default function Proofs() {
         object keys sorted, no spaces, as in RFC 8785. Keep the answer with the proof and anyone can confirm the two belong together.
       </p>
 
+      <h2>The open spec</h2>
+      <p>
+        The exact format, claim by claim, how the answer hash is made, how keys are rotated and how to check a proof offline with a standard
+        library: <a href="/proofs/spec">the Open Price Proof Spec</a>. How the rest of ProofPrice earns trust, with live figures: <a href="/trust">/trust</a>.
+      </p>
+
       <h2>What a proof is not</h2>
       <p>
         It is evidence of what official records showed when ProofPrice signed it. It is not a valuation, a guarantee or an offer, and it does not

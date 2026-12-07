@@ -319,7 +319,8 @@ ${CITING_RULES.map((r) => `- ${r}`).join("\n")}
 - Every source with its publisher, licence and limits: ${baseUrl}/sources
 - Pricing: what is free forever, what premium calls cost, how agents pay per call with x402 (JSON: ${baseUrl}/pricing.json): ${baseUrl}/pricing
 - Pay with any token: ${ANY_TOKEN_NOTE}
-- How we check sources and earn trust: ${baseUrl}/trust
+- How we check sources and earn trust (live figures): ${baseUrl}/trust
+- Open Price Proof Spec (Signed Price Proof format, v1): ${baseUrl}/proofs/spec
 - Press: a plain description of ProofPrice, live facts, logo files and contact: ${baseUrl}/press
 - What people paid this week: the biggest week-on-week moves in fuel, energy and homes, from the price library: ${baseUrl}/this-week
 - Freshness and health of every source: ${baseUrl}/status

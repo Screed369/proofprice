@@ -1,10 +1,15 @@
 import { Breadcrumbs } from "../_components/Breadcrumbs";
 import { CONTACT } from "../../lib/site/constants";
 import { pageMetadata } from "../../lib/site/meta";
+import { dateTimeUtc } from "../../lib/site/format";
 import { sourceCards } from "../../lib/site/sources";
+import { liveTrustView } from "../../lib/site/trust-live";
+import { ERROR_WINDOW_DAYS } from "../../lib/site/trust";
 import { MIN_PUBLISH } from "../../lib/stats";
 
+// Built from live internal data (registry, the library that ships with the deployment, the usage meter) and cached for about an hour.
 export const dynamic = "force-static";
+export const revalidate = 3600;
 
 export const metadata = pageMetadata({
   title: "How ProofPrice earns trust",
@@ -13,7 +18,8 @@ export const metadata = pageMetadata({
   path: "/trust",
 });
 
-export default function Trust() {
+export default async function Trust() {
+  const view = await liveTrustView();
   const cards = sourceCards();
   const collected = cards.filter((c) => c.collected).length;
   return (
@@ -22,6 +28,74 @@ export default function Trust() {
       <h1>How ProofPrice earns trust</h1>
       <p className="lede">
         A price is only useful if you can check where it came from. These are the rules we keep, and how we check that we keep them.
+      </p>
+
+
+      <h2>Live figures</h2>
+      <p>
+        These numbers are worked out when the page is built from our own systems, not typed in, and the page refreshes about once an hour. Each
+        one shows the time it is as of. Where a figure cannot be worked out it says &ldquo;not available&rdquo; and never a guess.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <caption>Live figures, as of {dateTimeUtc(view.asOf)}</caption>
+          <thead>
+            <tr>
+              <th>Figure</th>
+              <th className="num">Now</th>
+              <th>As of</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tools an AI can call</td>
+              <td className="num">{view.tools.text}</td>
+              <td>{dateTimeUtc(view.tools.asOf)}</td>
+            </tr>
+            <tr>
+              <td>Official sources</td>
+              <td className="num">{view.sources.text}</td>
+              <td>{dateTimeUtc(view.sources.asOf)}</td>
+            </tr>
+            <tr>
+              <td>Library freshness: sources the daily collector visited in the last {view.freshness.maxAgeHours} hours</td>
+              <td className="num">{view.freshness.text}</td>
+              <td>
+                {dateTimeUtc(view.freshness.asOf)}
+                {view.freshness.newestVisit ? `; newest visit ${dateTimeUtc(view.freshness.newestVisit)}` : ""}
+              </td>
+            </tr>
+            <tr>
+              <td>Sources whose last collection failed, where a recent copy of ours would answer</td>
+              <td className="num">{view.fromCopy.text}</td>
+              <td>{dateTimeUtc(view.fromCopy.asOf)}</td>
+            </tr>
+            <tr>
+              <td>Real questions in the last {ERROR_WINDOW_DAYS} days that ended in an error</td>
+              <td className="num">
+                {view.errors.state === "figure" ? `${view.errors.text} (${view.errors.errors} of ${view.errors.questions})` : view.errors.text}
+              </td>
+              <td>{view.errors.state === "figure" ? `counts to ${view.errors.asOf} (UTC)` : dateTimeUtc(view.errors.asOf)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Freshness</strong> is the same count our daily check makes: sources that feed the price library and were visited by the daily
+        collector within {view.freshness.maxAgeHours} hours. A visit that failed still counts as a visit here; failures are listed next. The
+        state of each source is on <a href="/status">/status</a>.
+      </p>
+      {view.fromCopy.ids && view.fromCopy.ids.length > 0 ? (
+        <p>
+          Right now these sources&apos; last collection reported an error, so if their publisher is down an answer would come from our own copy,
+          marked as a copy and dated: {view.fromCopy.ids.map((r) => r.id).join(", ")}. We do not know from this page whether a publisher is down
+          at this moment; we know the last collection failed.
+        </p>
+      ) : null}
+      <p>
+        <strong>Share of questions that ended in an error</strong> counts real questions from outside (not our own checks, not connection
+        handshakes, not search crawlers) whose answer was an error on our side or the source&apos;s. A wrong request from a caller, or a place with
+        no data, is not an error here. It comes from an anonymous count with no addresses or identifiers (see <a href="/privacy">privacy</a>).
       </p>
 
       <h2>Official and licensed sources only</h2>
@@ -115,6 +189,40 @@ export default function Trust() {
         published as pages you can read at <a href="/prices">/prices</a>.
       </p>
 
+
+      <h2>Licences in use</h2>
+      <p>The sources group by licence family like this. Wording that does not fit a named family is grouped under the publisher&apos;s own terms of
+        use; the exact wording and link for each source are on <a href="/sources">/sources</a>, including any licence we have not yet confirmed.</p>
+      <ul>
+        {view.licences.map((l) => (
+          <li key={l.name}>
+            <strong>{l.name}</strong>: {l.count} {l.count === 1 ? "source" : "sources"}
+          </li>
+        ))}
+      </ul>
+      <p>Counts as of {dateTimeUtc(view.asOf)}.</p>
+
+      <h2>What kind of price each source gives</h2>
+      <p>
+        Every answer says whether its figure is a price actually paid, a posted price or an official average. We never show one as another.
+        Today&apos;s sources, by kind of price (as of {dateTimeUtc(view.asOf)}):
+      </p>
+      <ul>
+        {view.priceTypes.map((t) => (
+          <li key={t.type}>
+            <strong>{t.label}</strong>: {t.count} {t.count === 1 ? "source" : "sources"}
+          </li>
+        ))}
+      </ul>
+
+      <h2>Signed proofs</h2>
+      <p>
+        Every ok answer and every price-check verdict can carry a small signed proof of what the official records showed, which anyone can check
+        for free without trusting whoever shows it. It proves which source, period and method produced the figure and that it was not altered. It
+        does not prove a price is right or fair. How they work: <a href="/proofs">Signed Price Proofs</a>; the full open specification:{" "}
+        <a href="/proofs/spec">/proofs/spec</a>.
+      </p>
+
       <h2>Corrections</h2>
       <p>
         If you think a figure is wrong, report a wrong figure to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Tell us the request you made and
@@ -130,7 +238,7 @@ export default function Trust() {
 
       <p>
         See also: <a href="/method">Method</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/status">Status</a> ·{" "}
-        <a href="/sources">Sources</a>
+        <a href="/sources">Sources</a> · <a href="/proofs">Price proofs</a> · <a href="/proofs/spec">Proof spec</a>
       </p>
     </main>
   );
