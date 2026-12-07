@@ -198,6 +198,18 @@
       "tool": "pricepaid_supplementary_health_insurance",
       "rest_path": "supplementary-health-insurance",
       "comment": "approved by Simon 29 Oct 2026 (complementary health cover premiums; first source FR DREES; use the existing health-insurance tool first if it fits)"
+    },
+    {
+      "id": "loan-rates",
+      "tool": "pricepaid_loan_rates",
+      "rest_path": "loan-rates",
+      "comment": "approved by Simon 7 Dec 2026 (Notion 'Simon is needed' row 42e2f9b0-e5e3-81e1-b983-f51948ec67ac, answer A): interest rates actually charged on new loans; first source ECB MFI interest rate statistics"
+    },
+    {
+      "id": "wages",
+      "tool": "pricepaid_wages",
+      "rest_path": "wages",
+      "comment": "approved by Simon 7 Dec 2026 (same row, answer A): pay actually paid by occupation and area from official earnings statistics"
     }
   ]
 }
