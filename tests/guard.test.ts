@@ -57,6 +57,9 @@ test("guard on records: p75 and p90 ceilings with n, period and source, inside a
   assert.equal(g.period.from, "2026-04-01");
   assert.match(g.text, /ceiling a shopper could sign into a mandate/);
   assert.match(g.text, /typical range/);
+  // money is formatted like the summaries ("£550,000 per home"), never raw ("550000 GBP per home")
+  assert.match(g.text, /£[\d,]+ per home/);
+  assert.doesNotMatch(g.text, /\d{5,} GBP/);
   assert.doesNotMatch(g.text, /\bfair\b|guarantee/i);
   assert.ok(checkResultSchema.safeParse(r).success);
   // the top-level result shape is unchanged

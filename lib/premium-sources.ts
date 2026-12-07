@@ -1,7 +1,7 @@
 // Which source stands behind a premium call, worked out BEFORE the payment gate decides anything.
 // Returns null when it cannot be worked out (bad input, unknown country): the gate then treats the call as not cleared and serves it free.
 import { categoryByRestPath, CATEGORIES, pickSource, paramsFromQuery } from "./registry";
-import { CHECK_RESERVED, resolveCategory, splitCheckArgs } from "./check";
+import { CHECK_RESERVED, hasItems, parseItems, resolveCategory, splitCheckArgs } from "./check";
 import { withoutOwnParam } from "./usage";
 import { normaliseCountry } from "./countries";
 import type { CategoryPlugin, Params } from "./plugin";
@@ -23,6 +23,16 @@ export function historySources(cat: CategoryPlugin, params: Params): string[] | 
 /** Source ids behind a price check from raw arguments (MCP arguments, or REST query pairs). */
 export function checkSources(raw: Record<string, unknown>, categories: CategoryPlugin[] = CATEGORIES): string[] | null {
   try {
+    if (hasItems(raw)) {
+      // a basket: every source behind any line (null when one cannot be worked out, so the gate treats the call as not cleared)
+      const ids = new Set<string>();
+      for (const line of parseItems(raw.items)) {
+        const one = checkSources(line, categories);
+        if (!one) return null;
+        one.forEach((id) => ids.add(id));
+      }
+      return [...ids];
+    }
     const { fixed, params } = splitCheckArgs(raw);
     return sourceIdOf(resolveCategory(categories, fixed.category), params);
   } catch {
@@ -34,6 +44,7 @@ export function checkSources(raw: Record<string, unknown>, categories: CategoryP
 export function checkSourcesFromUrl(url: string): string[] | null {
   try {
     const q = withoutOwnParam(new URL(url).searchParams);
+    if (q.get("items")) return checkSources({ items: q.get("items") });
     const cat = resolveCategory(CATEGORIES, q.get("category"));
     const rest = new URLSearchParams();
     for (const [k, v] of q.entries()) if (!CHECK_RESERVED.includes(k)) rest.append(k, v);

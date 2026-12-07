@@ -141,6 +141,39 @@ export const checkResultSchema = z
   })
   .describe("A price check: a verdict on a proposed price against recorded evidence, where it sits, why, what is missing, and the full evidence answer. Deterministic: no benchmark is ever invented.");
 
+/** The answer to a price check with `items` (a basket): one entry per line, each line exactly a single check's result, plus a summary in extra.basket. */
+export const basketCheckResultSchema = z
+  .looseObject({
+    summary: z.string().describe("One plain sentence: counts of high, typical, low and unknown lines, and the total or why there is none."),
+    items: z
+      .array(
+        z.looseObject({
+          index: number.describe("Position in the request, from 1."),
+          status: z.enum(["ok", "error"]).describe("error = this line could not be checked (the message says why); the other lines are unaffected."),
+          result: checkResultSchema.optional().describe("Exactly what a single check of this line returns."),
+          error: z.string().optional(),
+        }),
+      )
+      .describe("One entry per line, in request order."),
+    extra: z.looseObject({
+      basket: z.looseObject({
+        count: number,
+        high: number.describe("Lines above the typical range or above the official average."),
+        typical: number.describe("Lines within the typical range or about the average."),
+        low: number.describe("Lines below the typical range or below the official average."),
+        unknown: number.describe("Lines that could not be judged, or failed."),
+        failed: number,
+        total: z
+          .looseObject({ currency: z.string(), unit: z.string(), quoted: number, median: number, vs_median_percent: number, quantities_applied: z.boolean() })
+          .nullable()
+          .describe("Sum of quoted prices against the sum of medians; only when every line has a median in the same currency and unit."),
+        total_note: z.string().nullable().describe("Why there is no total."),
+      }),
+    }),
+    notice: z.string(),
+  })
+  .describe("A basket of price checks: one verdict per line and a summary; no new benchmark is invented.");
+
 export const historyAnswerSchema = z
   .looseObject({
     query: z.record(z.string(), z.unknown()),

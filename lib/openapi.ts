@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { CategoryPlugin } from "./plugin";
 import { CATEGORIES, countriesFor, countryHelp, exampleUrls, historySources, paramSchemas, sourcesFor, toolDescription } from "./registry";
 import { CHECK_REST, CHECK_TOOL, checkExamplePath } from "./check";
-import { checkResultSchema, coverageSchema, errorSchema, historyAnswerSchema, priceAnswerSchema, toJsonSchema } from "./schemas";
+import { basketCheckResultSchema, checkResultSchema, coverageSchema, errorSchema, historyAnswerSchema, priceAnswerSchema, toJsonSchema } from "./schemas";
 import { SERVICE_VERSION, SITE_URL } from "./site/constants";
 import { joinAnd } from "./text";
 import { ANY_TOKEN_NOTE } from "./pricing";
@@ -119,6 +119,7 @@ function checkParameters() {
     { name: "currency", in: "query", required: false, description: "ISO 4217 currency code of the price. Defaults to the evidence currency. A different currency gives cannot_judge: ProofPrice never converts.", schema: { type: "string" } },
     { name: "unit", in: "query", required: false, description: "What the price is per, for example 'per month' or 'per litre'. Defaults to the evidence unit. A different unit gives cannot_judge.", schema: { type: "string" } },
     { name: "includes", in: "query", required: false, description: "What the price includes or excludes, free text (for example 'VAT included, delivery excluded'). Echoed back as a caution; it does not adjust the figure.", schema: { type: "string" } },
+    { name: "items", in: "query", required: false, description: "A basket: a JSON array of up to 20 checks, each with category, country, price, the category's own parameters and optional quantity. With items, category, country and price are not needed at the top level. The answer (BasketCheckResult) has one entry per line, each exactly a single check's result, and a summary in extra.basket.", schema: { type: "string" } },
   ];
   const seen = new Map<string, { notes: string[]; schema: z.ZodTypeAny }>();
   for (const cat of CATEGORIES) {
@@ -129,7 +130,7 @@ function checkParameters() {
     }
   }
   for (const [name, e] of seen) {
-    if (["category", "country", "price", "currency", "unit", "includes"].includes(name)) continue;
+    if (["category", "country", "price", "currency", "unit", "includes", "items"].includes(name)) continue;
     params.push({ name, in: "query", required: false, description: `Parameter of the category (same name and meaning as on its own endpoint). ${e.notes.join(" | ")}`, schema: {} });
   }
   return params;
@@ -245,6 +246,7 @@ export function buildOpenApi(baseUrl: string) {
         Error: toJsonSchema(errorSchema),
         PriceAnswer: toJsonSchema(priceAnswerSchema),
         CheckResult: toJsonSchema(checkResultSchema),
+        BasketCheckResult: toJsonSchema(basketCheckResultSchema),
         HistoryAnswer: toJsonSchema(historyAnswerSchema),
         Coverage: toJsonSchema(coverageSchema),
       },
@@ -286,7 +288,7 @@ export function buildLlmsTxt(baseUrl: string): string {
 > Real prices actually paid, for AI agents. Ask "what did people actually pay for X, here, recently?" and get a range (median, 10th–90th percentile), sample size, period, confidence, source and licence. Built from official open data. Aggregates only. Check a price before you pay: give a proposed price and get a verdict against the recorded evidence.
 
 ## Check a price before you pay
-- MCP tool ${CHECK_TOOL}, or GET ${baseUrl}${CHECK_REST}: give category, country, the category's own parameters and price (optional: currency, unit, includes, negotiate=buyer|seller for evidence to quote when haggling; guard=true for a suggested spending ceiling, the 75th and 90th percentile of recorded prices, in answer.extra.price_guard).
+- MCP tool ${CHECK_TOOL}, or GET ${baseUrl}${CHECK_REST}: give category, country, the category's own parameters and price (optional: currency, unit, includes, negotiate=buyer|seller for evidence to quote when haggling; guard=true for a suggested spending ceiling, the 75th and 90th percentile of recorded prices, in answer.extra.price_guard; items=[...] for a basket of up to 20 checks: one verdict per line and a summary in extra.basket).
 - Returns a verdict (within_typical_range, above_typical_range, below_typical_range, about_average, above_average, below_average or cannot_judge), where the price sits, the reasons, what is missing, one quotable sentence and the full evidence answer. Currencies and units are never converted: a mismatch is cannot_judge.
 - Example: ${checkExample}
 - Every verdict comes with a Signed Price Proof another agent can verify for free (see "Signed Price Proofs" below).

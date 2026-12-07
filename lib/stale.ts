@@ -65,7 +65,10 @@ export function staleAnswer(o: StaleOptions): PriceAnswer | null {
     // would answer a different question, so keep the honest 502 instead.
     if (key.area === "ALL" && PLACE_PARAMS.some((k) => String(o.params[k] ?? "").trim() !== "")) return null;
     const today = o.today ?? new Date();
-    const from = iso(new Date(today.getTime() - STALE_MAX_DAYS * 86400000));
+    // A source dated by collection day may also ask for a longer window (staleMaxDays, e.g. 30 days for Spain's pump prices while the
+    // ministry feed is down); the answer states the copy's date either way.
+    const dailyDays = src.referenceDates ? STALE_MAX_DAYS : Math.min(Math.max(src.staleMaxDays ?? STALE_MAX_DAYS, STALE_MAX_DAYS), STALE_MAX_DAYS_REFERENCE);
+    const from = iso(new Date(today.getTime() - dailyDays * 86400000));
     const usable = (r: { n: number; median: number }) => passesGate(r.n) && Number.isFinite(r.median) && r.median > 0;
     const meta = readMeta(src.info.id);
     let last = readDaily(src.info.id, { area: key.area, item: key.item, from, to: iso(today) }).filter(usable).pop();

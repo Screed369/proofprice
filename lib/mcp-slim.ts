@@ -34,15 +34,19 @@ export const slimHistorySchema = z
   })
   .describe("Daily series: date, median, typical range, sample size, change over the period.");
 
+// One object shape for both results (an MCP outputSchema must be an object schema with required fields): a single check carries
+// verdict, reasons, missing and answer; with items the result carries items and extra.basket instead. Only summary is in both.
 export const slimCheckSchema = z
   .looseObject({
-    verdict: z.enum(["within_typical_range", "above_typical_range", "below_typical_range", "about_average", "above_average", "below_average", "cannot_judge"]),
     summary: z.string(),
-    reasons: z.array(z.string()),
-    missing: z.array(z.string()),
+    verdict: z.enum(["within_typical_range", "above_typical_range", "below_typical_range", "about_average", "above_average", "below_average", "cannot_judge"]).optional().describe("A single check: where the price sits."),
+    reasons: z.array(z.string()).optional(),
+    missing: z.array(z.string()).optional(),
     answer: z.looseObject({}).optional().describe("The full evidence answer, as the category tool returns it."),
+    items: z.array(z.looseObject({ index: num, status: z.enum(["ok", "error"]), result: z.looseObject({}).optional(), error: z.string().optional() })).optional().describe("A basket: one entry per line."),
+    extra: z.looseObject({ basket: z.looseObject({ count: num, high: num, typical: num, low: num, unknown: num }).optional() }).optional(),
   })
-  .describe("Verdict on a proposed price against recorded evidence.");
+  .describe("Verdict on a proposed price against recorded evidence; with items, one verdict per line and a basket summary.");
 
 export const slimCoverageSchema = z
   .looseObject({

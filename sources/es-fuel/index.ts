@@ -35,5 +35,8 @@ export default defineSource({
     }),
   harvest: esHarvest,
   backfill: esBackfill,
+  // The ministry feed answered HTTP 503 from 2 Dec 2026. Our daily copy may stand in for 30 days (the answer states its date);
+  // after that the EU Weekly Oil Bulletin answers with the national average (it declares fallbackFor es-fuel).
+  staleMaxDays: 30,
   historyKey: (p) => esHistoryKey({ postcode: str(p.postcode), area: str(p.area) ?? str(p.department), fuel: String(p.fuel) }),
 });

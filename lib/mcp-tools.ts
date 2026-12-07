@@ -15,7 +15,7 @@ import { slimAnswerSchema, slimCheckSchema, slimCoverageSchema, slimHistorySchem
 import type { ZodTypeAny } from "zod";
 import type { CategoryPlugin } from "./plugin";
 import { CATEGORIES, coverageView, historyDays, runCategory, runHistory, toolDescription, toolShape } from "./registry";
-import { CHECK_TOOL, checkToolDescription, checkToolShape, runCheck } from "./check";
+import { CHECK_INPUT_RULE_MESSAGE, CHECK_TOOL, checkInputRule, checkToolDescription, checkToolShape, runCheckOrBasket } from "./check";
 import { withDeadline } from "./http";
 import { SERVICE_VERSION, SITE_URL } from "./site/constants";
 import { historySources, checkSources } from "./premium-sources";
@@ -181,7 +181,7 @@ export function buildToolSpecs(deps: ToolDeps = LIVE_DEPS): ToolSpec[] {
     config: {
       title: checkTitle,
       description: checkToolDescription(deps.categories),
-      inputSchema: z.looseObject(slimShape(checkToolShape(deps.categories, true))),
+      inputSchema: z.looseObject(slimShape(checkToolShape(deps.categories, true))).refine(checkInputRule, { message: CHECK_INPUT_RULE_MESSAGE }),
       outputSchema: slimCheckSchema,
       annotations: { title: checkTitle, ...READ_ONLY },
     },
@@ -189,7 +189,7 @@ export function buildToolSpecs(deps: ToolDeps = LIVE_DEPS): ToolSpec[] {
       guarded(
         CHECK_TOOL,
         limits,
-        () => runCheck(args, { categories: deps.categories, runCategory: deps.runCategory }, { baseUrl: SITE_URL }),
+        () => runCheckOrBasket(args, { categories: deps.categories, runCategory: deps.runCategory }, { baseUrl: SITE_URL }),
         { tool: CHECK_TOOL, args },
         { kind: "check", category: "" }, // a check's category is read from its own result (input.category)
       ),

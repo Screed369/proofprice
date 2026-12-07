@@ -11,6 +11,7 @@ import { InputError } from "./http";
 import type { CategoryPlugin, HandleContext, Params } from "./plugin";
 import { exampleUrls, pickSource, toolShape, paramSchemas } from "./registry";
 import { joinAnd } from "./text";
+import { shortError } from "./stale";
 import { buildGuard } from "./guard";
 import { buildNegotiation, parseStance } from "./negotiation";
 import type { Negotiation, Stance } from "./negotiation";
@@ -60,7 +61,7 @@ export const OLD_POSTED_DAYS = 30;
 export const OLD_DAYS = 366;
 
 /** Words that are not parameters of the category: they belong to the check itself. */
-export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard"];
+export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard", "items"];
 
 // ---------- resolving the category ----------
 
@@ -441,6 +442,198 @@ export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ct
   );
 }
 
+// ---------- the basket: several checks in one call (an option of the same tool: `items`) ----------
+
+export const BASKET_MAX = 20;
+export const BASKET_CONCURRENCY = 4;
+
+export interface BasketLine {
+  /** Position in the request, from 1. */
+  index: number;
+  status: "ok" | "error";
+  /** Exactly what a single check of this line would return. */
+  result?: CheckResult;
+  /** Why this line has no result (the message a single check would give). One failing line never fails the basket. */
+  error?: string;
+}
+
+export interface BasketSummary {
+  count: number;
+  high: number;
+  typical: number;
+  low: number;
+  /** cannot_judge lines and lines that failed. */
+  unknown: number;
+  failed: number;
+  /** Sum of quoted prices against the sum of medians, only when every line has a median in the same currency and unit. */
+  total: null | { currency: string; unit: string; quoted: number; median: number; vs_median_percent: number; quantities_applied: boolean };
+  /** Why there is no total (null when there is one). */
+  total_note: string | null;
+}
+
+export interface BasketResult {
+  summary: string;
+  items: BasketLine[];
+  extra: { basket: BasketSummary };
+  notice: string;
+}
+
+export function isBasketResult(r: unknown): r is BasketResult {
+  return Boolean(r && typeof r === "object" && Array.isArray((r as BasketResult).items) && (r as BasketResult).extra?.basket);
+}
+
+/** True when the raw arguments ask for a basket. */
+export function hasItems(raw: Record<string, unknown>): boolean {
+  return raw.items !== undefined && raw.items !== null && raw.items !== "";
+}
+
+/** The lines of a basket as plain objects. `items` may arrive as an array (MCP, JSON) or as a JSON string (REST query). */
+export function parseItems(raw: unknown): Record<string, unknown>[] {
+  let v = raw;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      throw new InputError('items must be a JSON array of checks, for example [{"category":"fuel","country":"IE","price":1.8}].');
+    }
+  }
+  if (!Array.isArray(v)) throw new InputError(`items must be an array of checks (up to ${BASKET_MAX}), each with category, country, price and the category's own parameters.`);
+  if (v.length === 0) throw new InputError("items is empty: give at least one check, or leave items out for a single check.");
+  if (v.length > BASKET_MAX) throw new InputError(`items holds ${v.length} checks; a basket takes at most ${BASKET_MAX}. Split it into smaller baskets.`);
+  return v.map((x, i) => {
+    if (!x || typeof x !== "object" || Array.isArray(x)) throw new InputError(`items[${i}] must be an object with category, country and price.`);
+    const line = x as Record<string, unknown>;
+    if (line.items !== undefined) throw new InputError(`items[${i}] cannot hold its own items: a basket is one level.`);
+    if (line.quantity !== undefined && line.quantity !== null && line.quantity !== "") {
+      const q = Number(line.quantity);
+      if (!Number.isFinite(q) || q <= 0) throw new InputError(`items[${i}].quantity must be a number above zero (how many of the item), or left out.`);
+    }
+    return line;
+  });
+}
+
+function bucket(r: CheckResult): "high" | "typical" | "low" | "unknown" {
+  switch (r.verdict) {
+    case "above_typical_range":
+    case "above_average":
+      return "high";
+    case "within_typical_range":
+    case "about_average":
+      return "typical";
+    case "below_typical_range":
+    case "below_average":
+      return "low";
+    default:
+      return "unknown";
+  }
+}
+
+/** Counts and, only when honest, the totals. Pure. `quantities` are one per line (1 when not given). */
+export function summariseBasket(lines: BasketLine[], quantities: number[]): { basket: BasketSummary; summary: string } {
+  const counts = { high: 0, typical: 0, low: 0, unknown: 0 };
+  let failed = 0;
+  for (const l of lines) {
+    if (l.status !== "ok" || !l.result) {
+      counts.unknown++;
+      failed++;
+    } else counts[bucket(l.result)]++;
+  }
+  // the total: every line judged, with a median, in one currency and one unit
+  let note: string | null = null;
+  const currencies = new Set<string>();
+  const units = new Set<string>();
+  let quoted = 0;
+  let median = 0;
+  let unitText = "";
+  for (const [i, l] of lines.entries()) {
+    const n = i + 1;
+    const r = l.result;
+    if (l.status !== "ok" || !r) {
+      note = `line ${n} failed`;
+      break;
+    }
+    const p = r.answer.price;
+    if (r.verdict === "cannot_judge" || !p) {
+      note = `line ${n} could not be judged`;
+      break;
+    }
+    if (typeof p.median !== "number" || !Number.isFinite(p.median)) {
+      note = `line ${n} is compared with one official average, not a median`;
+      break;
+    }
+    currencies.add(p.currency);
+    units.add(normUnit(p.unit));
+    unitText = p.unit;
+    quoted += r.input.price * quantities[i];
+    median += p.median * quantities[i];
+  }
+  if (!note && currencies.size > 1) note = `the lines are in different currencies (${[...currencies].join(", ")}) and ProofPrice never converts`;
+  if (!note && units.size > 1) note = "the lines are priced per different units";
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  const cur = [...currencies][0];
+  const withQuantities = quantities.some((q) => q !== 1);
+  const total =
+    note || !cur
+      ? null
+      : {
+          currency: cur,
+          unit: withQuantities ? "total for the quantities given" : unitText,
+          quoted: cents(quoted),
+          median: cents(median),
+          vs_median_percent: r1(pct(quoted, median)),
+          quantities_applied: withQuantities,
+        };
+  const basket: BasketSummary = { count: lines.length, ...counts, failed, total, total_note: total ? null : `${note ?? "nothing to add up"}, so there is no total`.replace(/^./, (c) => c.toUpperCase()) };
+  const mix = `${counts.high} high, ${counts.typical} typical, ${counts.low} low, ${counts.unknown} unknown`;
+  const tail = total
+    ? ` Quoted ${fmtMoney(total.quoted, total.currency)} against ${fmtMoney(total.median, total.currency)} at the medians (${rel(total.vs_median_percent)} the medians).`
+    : ` No total: ${note ?? "nothing to add up"}.`;
+  return { basket, summary: `Basket of ${lines.length}: ${mix}.${tail}` };
+}
+
+/** A basket: up to BASKET_CONCURRENCY lines at a time; each line is exactly a single check, and equal evidence questions are asked once. */
+export async function runBasket(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<BasketResult> {
+  for (const k of ["category", "price"]) {
+    if (raw[k] !== undefined && raw[k] !== null && raw[k] !== "") throw new InputError(`Give either items (a basket) or a single check with ${k}, not both: put ${k} inside each item.`);
+  }
+  const lines = parseItems(raw.items);
+  const memo = new Map<string, Promise<PriceAnswer>>();
+  const shared: CheckDeps = {
+    categories: deps.categories,
+    runCategory: (cat, params, c) => {
+      const key = JSON.stringify([cat.id, Object.entries(params).sort(([a], [b]) => a.localeCompare(b))]);
+      let hit = memo.get(key);
+      if (!hit) {
+        hit = deps.runCategory(cat, params, c);
+        memo.set(key, hit);
+      }
+      return hit;
+    },
+  };
+  const quantities = lines.map((l) => (l.quantity === undefined || l.quantity === null || l.quantity === "" ? 1 : Number(l.quantity)));
+  const out: BasketLine[] = new Array(lines.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < lines.length) {
+      const i = next++;
+      const { quantity: _quantity, ...one } = lines[i];
+      try {
+        out[i] = { index: i + 1, status: "ok", result: await runCheck(one, shared, ctx, today) };
+      } catch (e) {
+        out[i] = { index: i + 1, status: "error", error: e instanceof InputError ? e.message : shortError(e) };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(BASKET_CONCURRENCY, lines.length) }, worker));
+  const { basket, summary } = summariseBasket(out, quantities);
+  return { summary, items: out, extra: { basket }, notice: CHECK_NOTICE };
+}
+
+/** The tool's entry point: a basket when `items` is given, otherwise exactly the single check as before. */
+export async function runCheckOrBasket(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult | BasketResult> {
+  return hasItems(raw) ? runBasket(raw, deps, ctx, today) : runCheck(raw, deps, ctx, today);
+}
+
 /** A working example of GET /api/v1/check, built from the registry's first example (with a made-up price in the right order of magnitude). */
 export function checkExamplePath(): string {
   const ex = exampleUrls().find((e) => e.category === "rent") ?? exampleUrls().find((e) => e.category === "fuel") ?? exampleUrls()[0];
@@ -461,14 +654,16 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
     }
   }
   const shape: Record<string, z.ZodTypeAny> = {
-    category: z.string().describe(`Which kind of price: ${joinAnd(categories.map((c) => c.id))} (the REST path or the tool name also works).`),
-    country: z.string().describe("ISO country code of the place (for example IE, GB, FR). Which countries a category covers: see pricepaid_coverage."),
-    price: z.number().positive().describe("The price to check, as a number above zero (for example 2400 or 1.95), in the unit and currency below."),
+    // optional in the shape only because a basket (items) carries them per line; checkInputRule below requires them for a single check
+    category: z.string().optional().describe(`Which kind of price: ${joinAnd(categories.map((c) => c.id))} (the REST path or the tool name also works).`),
+    country: z.string().optional().describe("ISO country code of the place (for example IE, GB, FR). Which countries a category covers: see pricepaid_coverage."),
+    price: z.number().positive().optional().describe("The price to check, as a number above zero (for example 2400 or 1.95), in the unit and currency below."),
     currency: z.string().optional().describe("ISO 4217 currency code of the price (for example EUR). Defaults to the evidence currency. A different currency gives cannot_judge: ProofPrice never converts."),
     unit: z.string().optional().describe("What the price is per, for example 'per month', 'per litre', 'per home'. Defaults to the evidence unit. A different unit gives cannot_judge."),
     includes: z.string().optional().describe("What the price includes or excludes, as free text (for example 'VAT included, delivery excluded'). Echoed back as a caution; it is not used to adjust the figure."),
     negotiate: z.enum(["buyer", "seller"]).optional().describe("Optional. Which side of the table you are on. Adds a negotiation block: the median and 10th/90th percentile as numbers to quote, the gap to the median, which side the evidence favours (leverage none/some/strong) and quotable evidence sentences. Evidence only, never advice on what to offer."),
     guard: z.boolean().optional().describe("Optional. true adds answer.extra.price_guard: the 75th and 90th percentile of recorded prices as a ceiling a shopper could sign into a spending mandate, with n and period. Not given when the evidence is one official figure or fewer than 5 records. Evidence, not advice."),
+    items: z.array(z.record(z.string(), z.unknown())).optional().describe("Basket of up to 20 checks, each with the fields above and optional quantity."),
   };
   // coreOnly (the MCP tool list): the category's own parameters are not listed one by one, which would repeat every name of every
   // category in the list an AI reads first; the tool accepts them all anyway (its input object is open) and its description says so.
@@ -479,6 +674,13 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
   return shape;
 }
 
+/** The one rule the shape cannot say: without items, category, country and price are all needed (a basket carries them per line). */
+export function checkInputRule(v: Record<string, unknown>): boolean {
+  if (Array.isArray(v.items) || (typeof v.items === "string" && v.items !== "")) return true;
+  return v.category !== undefined && v.country !== undefined && v.price !== undefined;
+}
+export const CHECK_INPUT_RULE_MESSAGE = "category, country and price are required for a single check; or give items for a basket.";
+
 export function checkToolDescription(_categories: CategoryPlugin[]): string {
   return (
     "Checks a proposed price (a rent, a home, a litre of fuel, a medicine, a contract) against recorded official evidence: is it typical? " +
@@ -487,6 +689,7 @@ export function checkToolDescription(_categories: CategoryPlugin[]): string {
     "about, above or below the average when it is one official average or median (within 5% counts as about average, and the answer says it is an average, not a distribution); " +
     "or cannot_judge, with the reason, when the currency or unit differs (ProofPrice never converts), there are too few records or nothing matched. " +
     "Also returns where the price sits (for example 27% above the median), reasons and cautions (posted prices are not paid prices, old periods), what is missing, one quotable sentence, and the full evidence answer with source and licence. " +
+    "With items (up to 20 checks) it returns one verdict per line plus counts of high, typical, low and unknown, and a total only when every line shares currency and unit. " +
     "Not for valuing one specific item or address, as financial or legal advice, or for comparing different currencies or units."
   );
 }

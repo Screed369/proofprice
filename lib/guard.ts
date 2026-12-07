@@ -3,6 +3,7 @@
 // percentile of recorded prices, with the sample size and period. Pure and deterministic. It never invents a figure: no records
 // (an official average or median, a thin sample) means no ceiling, and it says so. Evidence, not advice, and never "fair".
 
+import { fmtMoney } from "./answer";
 import type { PriceAnswer } from "./answer";
 import { MIN_PUBLISH } from "./stats";
 
@@ -53,7 +54,7 @@ export function buildGuard(answer: PriceAnswer): PriceGuard {
     ceilings.push({ label: "75th percentile: three in four recorded prices were at or below this", percentile: 75, value: p75 });
   }
   ceilings.push({ label: "90th percentile (top of the typical range): nine in ten recorded prices were at or below this", percentile: 90, value: p.typical_high });
-  const m = (v: number) => `${v} ${p.currency} ${p.unit}`;
+  const m = (v: number) => `${fmtMoney(v, p.currency)} ${p.unit}`; // formatted like the summaries: £550,000 per home
   const period = answer.period.from ? `${answer.period.from} to ${answer.period.to}` : "the period shown";
   const posted = answer.price_type === "posted_price" || answer.price_type === "posted_pump_price";
   const top = ceilings[ceilings.length - 1];
