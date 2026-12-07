@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { defineCategory, str, num } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { freshnessList, joinAnd, joinOr } from "../../lib/text";
+import { freshnessList, joinAnd, joinOr, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export const LOAN_TYPES = ["house_purchase", "consumer", "other_household", "business", "business_small", "business_large"] as const;
 export type LoanType = (typeof LOAN_TYPES)[number];
@@ -65,18 +65,14 @@ export default defineCategory({
   cacheSeconds: 21600,
   title: "Loan and mortgage rates charged",
   noun: "Loan and mortgage rates",
-  description: (places) => {
-    const where = joinOr(places.map((p) => `${p.place} (country ${p.code})`));
-    return (
-      "Use this when a user asks about interest rates actually charged on new loans (mortgages, consumer credit, business loans): what mortgage rate, personal loan rate or business loan rate people or firms are actually paying now, " +
-      `or how rates compare between countries or with a year ago, in ${where}. ` +
-      "Each answer is the average annual interest rate that banks agreed on NEW loans in the latest month, as published in official statistics (price_type official_statistic): one published figure per country, loan type and initial rate fixation period, so there is no range and no sample size. " +
-      "Unit: percent per year (annualised agreed rate). The answer gives the reference month, the previous month and the same month a year earlier where published, the official source and its licence. " +
-      `Loan types: ${joinAnd([...LOAN_TYPES])}; fixation: ${joinAnd([...FIXATIONS])} where the publisher splits the figure that way. ` +
-      `How fresh: ${freshnessList(places)}. ` +
-      "Do not use for loan offers, a quote from a particular bank, the rate for one borrower, rates on existing (old) loans, savings or deposit rates, forecasts of future rates, or advice on which loan to choose; it is not a recommendation."
-    );
-  },
+  description: (places) =>
+    "Interest rates actually charged on new loans: what mortgage, personal-loan or business-loan rate people or firms are paying now, and how that compares with a year ago. " +
+    coversLine(places) +
+    " Each answer is the average annual interest rate banks agreed on NEW loans in the latest month, from official averages (price_type official_statistic): one published figure per country, loan type and initial rate fixation period, so there is no range and no sample size. " +
+    "Unit: percent per year. The answer gives the reference month, the previous month and the same month a year earlier where published, source and licence. " +
+    `Loan types: ${joinAnd([...LOAN_TYPES])}; fixation: ${joinAnd([...FIXATIONS])} where the publisher splits the figure that way. ` +
+    "Not for loan offers, a quote from a bank, the rate for one borrower, rates on existing loans, savings or deposit rates, forecasts or advice on which loan to choose. " +
+    SEE_COVERAGE,
   params: {
     loan_type: z
       .enum(["house_purchase", "mortgage", "consumer", "other_household", "business", "business_small", "business_large"])
