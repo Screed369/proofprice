@@ -7,3 +7,8 @@ lib/registry.generated.ts
 
 # Python bytecode (scripts/smoke.py)
 __pycache__/
+
+# Starter kits and guard kit
+packages/*/dist/
+examples/*/node_modules/
+examples/*/.venv/

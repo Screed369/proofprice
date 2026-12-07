@@ -326,6 +326,7 @@ ${CITING_RULES.map((r) => `- ${r}`).join("\n")}
 
 ## More
 - Setup for every AI client and framework: ${baseUrl}/connect
+- Developer starter kits (Vercel AI SDK, OpenAI Agents SDK, LangChain, LlamaIndex, Claude Agent SDK) and the price guard package: ${baseUrl}/developers
 - Everything in one file (tools, parameters, examples, sources, licences): ${baseUrl}/llms-full.txt
 - Every source with its publisher, licence and limits: ${baseUrl}/sources
 - Pricing: what is free forever, what premium calls cost, how agents pay per call with x402 (JSON: ${baseUrl}/pricing.json): ${baseUrl}/pricing

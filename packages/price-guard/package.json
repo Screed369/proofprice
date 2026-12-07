@@ -1,0 +1,50 @@
+{
+  "name": "@proofprice/price-guard",
+  "version": "0.1.0",
+  "description": "Check a price before an AI agent pays it: ProofPrice evidence, offline verification of Signed Price Proofs, and a pay / ask a human / refuse decision.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "proofprice",
+    "mcp",
+    "ai-agents",
+    "price-check",
+    "spending-guard",
+    "jws",
+    "ed25519"
+  ],
+  "homepage": "https://proofprice.com/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Screed369/proofprice.git",
+    "directory": "packages/price-guard"
+  },
+  "bugs": {
+    "email": "hello@proofprice.com"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -64,6 +64,7 @@ export function buildRobots(site = SITE_URL) {
 export const PUBLIC_PATHS = [
   "/",
   "/connect",
+  "/developers",
   "/sources",
   "/pricing",
   "/trust",

@@ -11,8 +11,8 @@
     "build": "next build",
     "start": "next start",
     "pretest": "node scripts/gen-registry.mjs",
-    "test": "node --import tsx --test tests/*.test.ts sources/*/*.test.ts",
-    "typecheck": "node scripts/gen-registry.mjs && tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts sources/*/*.test.ts examples/*.test.ts packages/*/test/*.test.ts",
+    "typecheck": "node scripts/gen-registry.mjs && tsc --noEmit && tsc --noEmit -p packages/price-guard/tsconfig.json",
     "harvest": "node scripts/gen-registry.mjs && tsx scripts/harvest.ts",
     "backfill": "node scripts/gen-registry.mjs && tsx scripts/backfill.ts",
     "crosscheck": "node scripts/gen-registry.mjs && tsx scripts/crosscheck.ts"

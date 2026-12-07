@@ -34,6 +34,10 @@ export default function Connect() {
         <code>{MCP_URL}/homes</code>
       </p>
       <p>{NAME_YOUR_APP}</p>
+      <p>
+        Building an agent? <a href="/developers">Starter kits</a> for the Vercel AI SDK, OpenAI Agents SDK, LangChain, LlamaIndex and the Claude Agent
+        SDK, and a price guard package that decides pay, ask a human or refuse.
+      </p>
       <section id="check-a-price">
         <h2>Check a price before you pay</h2>
         <p>
