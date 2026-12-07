@@ -15,6 +15,8 @@ import { shortError } from "./stale";
 import { buildGuard } from "./guard";
 import { buildNegotiation, parseStance } from "./negotiation";
 import type { Negotiation, Stance } from "./negotiation";
+import { applyQuestion, hasQuestion } from "./question";
+import type { Understood } from "./question";
 
 export type Verdict =
   | "within_typical_range"
@@ -47,6 +49,8 @@ export interface CheckResult {
   notice: string;
   /** Only when the check was asked with negotiate=buyer|seller: the same evidence as numbers to quote across the table. */
   negotiation?: Negotiation | null;
+  /** Only when the check was asked with a plain-sentence `question`: what was read from the sentence (lib/question.ts). */
+  extra?: { understood: Understood };
 }
 
 export const CHECK_TOOL = "pricepaid_check_price";
@@ -61,7 +65,7 @@ export const OLD_POSTED_DAYS = 30;
 export const OLD_DAYS = 366;
 
 /** Words that are not parameters of the category: they belong to the check itself. */
-export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard", "items"];
+export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard", "items", "question"];
 
 // ---------- resolving the category ----------
 
@@ -409,7 +413,15 @@ function parseGuard(raw: unknown): boolean {
   throw new InputError("guard must be true or false: true adds a suggested spending ceiling (typical range, never advice).");
 }
 
-export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult> {
+export async function runCheck(rawIn: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult> {
+  // a plain-sentence question fills the fields the caller left out (explicit fields win); it names what is missing if it cannot
+  let raw = rawIn;
+  let understood: Understood | null = null;
+  if (hasQuestion(rawIn)) {
+    const r = applyQuestion(rawIn, deps.categories);
+    raw = r.args;
+    understood = r.understood;
+  }
   const { fixed, params } = splitCheckArgs(raw);
   const cat = resolveCategory(deps.categories, fixed.category);
   const price = typeof fixed.price === "number" ? fixed.price : Number(String(fixed.price ?? "").replace(/,/g, ""));
@@ -426,7 +438,7 @@ export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ct
     throw new InputError(`Invalid parameters for ${cat.id}: ${msg}`);
   }
   const answer = await deps.runCategory(cat, { ...params, country }, ctx);
-  return judge(
+  const result = judge(
     answer,
     {
       category: cat.id,
@@ -440,6 +452,7 @@ export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ct
     },
     today,
   );
+  return understood ? { ...result, extra: { understood } } : result;
 }
 
 // ---------- the basket: several checks in one call (an option of the same tool: `items`) ----------
@@ -593,6 +606,7 @@ export function summariseBasket(lines: BasketLine[], quantities: number[]): { ba
 
 /** A basket: up to BASKET_CONCURRENCY lines at a time; each line is exactly a single check, and equal evidence questions are asked once. */
 export async function runBasket(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<BasketResult> {
+  if (hasQuestion(raw)) throw new InputError("question is for a single check: put a question inside an item, or leave items out.");
   for (const k of ["category", "price"]) {
     if (raw[k] !== undefined && raw[k] !== null && raw[k] !== "") throw new InputError(`Give either items (a basket) or a single check with ${k}, not both: put ${k} inside each item.`);
   }
@@ -664,6 +678,7 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
     negotiate: z.enum(["buyer", "seller"]).optional().describe("Optional. Which side of the table you are on. Adds a negotiation block: the median and 10th/90th percentile as numbers to quote, the gap to the median, which side the evidence favours (leverage none/some/strong) and quotable evidence sentences. Evidence only, never advice on what to offer."),
     guard: z.boolean().optional().describe("Optional. true adds answer.extra.price_guard: the 75th and 90th percentile of recorded prices as a ceiling a shopper could sign into a spending mandate, with n and period. Not given when the evidence is one official figure or fewer than 5 records. Evidence, not advice."),
     items: z.array(z.record(z.string(), z.unknown())).optional().describe("Basket of up to 20 checks, each with the fields above and optional quantity."),
+    question: z.string().optional().describe("Optional. One plain sentence with the price, for example \"Is EUR 2,400 a month a good rent for a 2-bed in Dublin?\". Fills the fields you leave out; fields you give win. Says which to send if it cannot tell."),
   };
   // coreOnly (the MCP tool list): the category's own parameters are not listed one by one, which would repeat every name of every
   // category in the list an AI reads first; the tool accepts them all anyway (its input object is open) and its description says so.
@@ -677,9 +692,10 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
 /** The one rule the shape cannot say: without items, category, country and price are all needed (a basket carries them per line). */
 export function checkInputRule(v: Record<string, unknown>): boolean {
   if (Array.isArray(v.items) || (typeof v.items === "string" && v.items !== "")) return true;
+  if (typeof v.question === "string" && v.question.trim() !== "") return true; // the sentence is read in the check, which names what it cannot tell
   return v.category !== undefined && v.country !== undefined && v.price !== undefined;
 }
-export const CHECK_INPUT_RULE_MESSAGE = "category, country and price are required for a single check; or give items for a basket.";
+export const CHECK_INPUT_RULE_MESSAGE = "category, country and price are required for a single check; or give a question (one plain sentence) or items for a basket.";
 
 export function checkToolDescription(_categories: CategoryPlugin[]): string {
   return (
@@ -690,6 +706,7 @@ export function checkToolDescription(_categories: CategoryPlugin[]): string {
     "or cannot_judge, with the reason, when the currency or unit differs (ProofPrice never converts), there are too few records or nothing matched. " +
     "Also returns where the price sits (for example 27% above the median), reasons and cautions (posted prices are not paid prices, old periods), what is missing, one quotable sentence, and the full evidence answer with source and licence. " +
     "With items (up to 20 checks) it returns one verdict per line plus counts of high, typical, low and unknown, and a total only when every line shares currency and unit. " +
+    "Or give question, one plain sentence with the price: it fills the fields you left out (extra.understood says what it read) and names the fields to send if it cannot tell. " +
     "Not for valuing one specific item or address, as financial or legal advice, or for comparing different currencies or units."
   );
 }
