@@ -22,6 +22,7 @@ import type { DailyRow, HarvestResult, SourceInfo } from "../../lib/plugin";
 import { NO_COUNT } from "../../lib/stats";
 import { readXlsx, unzipAll, type Cell } from "../../categories/rent/xlsx";
 import { normaliseMeasure, type Measure } from "../../categories/wages";
+import { matchOccupationIn, words, type Occupation, type OccMatch } from "../../categories/wages/match";
 import { METROS, OCCUPATIONS, STATES } from "./lists";
 
 export const INFO: SourceInfo = {
@@ -177,27 +178,11 @@ export function libraryRows(records: OewsRecord[], o: { metros?: Set<string> } =
 
 // ---------- matching words to an occupation and an area (pure) ----------
 
-export interface Occupation {
-  code: string;
-  title: string;
-  level: string;
-  employment: number;
-}
-export const OCC_LIST: Occupation[] = OCCUPATIONS.map(([code, title, level, employment]) => ({ code, title, level, employment }));
-const OCC_BY_CODE = new Map(OCC_LIST.map((o) => [o.code, o]));
+export type { Occupation, OccMatch } from "../../categories/wages/match";
+export { words };
 
-const STOP = new Set(["and", "of", "the", "a", "an", "in", "for", "or", "except", "all", "other", "job", "jobs", "pay", "salary", "wage", "wages"]);
-
-/** Lower-case word stems: plurals folded ("nurses" -> "nurse", "secretaries" -> "secretary"), punctuation dropped. */
-export function words(s: string): string[] {
-  return s
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .split(" ")
-    .filter((w) => w && !STOP.has(w))
-    .map((w) => (w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y" : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
-}
+const LEVEL_RANK: Record<string, number> = { detailed: 0, broad: 1, minor: 2, major: 3, total: 4 };
+export const OCC_LIST: Occupation[] = OCCUPATIONS.map(([code, title, level, size]) => ({ code, title, level, rank: LEVEL_RANK[level] ?? 5, size }));
 
 /** Everyday words that do not appear in BLS titles. */
 const OCC_ALIASES: Record<string, string> = {
@@ -211,47 +196,10 @@ const OCC_ALIASES: Record<string, string> = {
   "waiter": "35-3031", waitress: "35-3031", "bartender": "35-3011", "cleaner": "37-2011", janitor: "37-2011",
 };
 
-export interface OccMatch {
-  match: Occupation | null;
-  /** Other occupations the words also fit (best first), or the closest ones when nothing fits. */
-  others: Occupation[];
-  how: "code" | "title" | "alias" | "words" | "none";
-}
-
-const LEVEL_RANK: Record<string, number> = { detailed: 0, broad: 1, minor: 2, major: 3, total: 4 };
-
-/** Match free text or a SOC code to one BLS occupation (pure). */
+/** Match free text or a SOC code ("15-1252" or "151252") to one BLS occupation (pure). */
 export function matchOccupation(raw: string): OccMatch {
-  const text = raw.trim();
-  const code = /^(\d{2})-?(\d{4})$/.exec(text.replace(/\s+/g, ""));
-  if (code) {
-    const hit = OCC_BY_CODE.get(`${code[1]}-${code[2]}`) ?? null;
-    return { match: hit, others: hit ? [] : OCC_LIST.filter((o) => o.code.startsWith(`${code[1]}-${code[2].slice(0, 2)}`)).slice(0, 5), how: hit ? "code" : "none" };
-  }
-  const q = words(text);
-  if (!q.length) return { match: null, others: [], how: "none" };
-  const qs = q.join(" ");
-  const exact = OCC_LIST.filter((o) => words(o.title).join(" ") === qs).sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
-  const fits = OCC_LIST.filter((o) => {
-    const t = new Set(words(o.title));
-    return q.every((w) => t.has(w));
-  }).sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || b.employment - a.employment);
-  if (exact.length) return { match: exact[0], others: fits.filter((o) => o.code !== exact[0].code).slice(0, 5), how: "title" };
-  const alias = OCC_ALIASES[qs] ?? OCC_ALIASES[text.toLowerCase().trim()];
-  if (alias && OCC_BY_CODE.has(alias)) {
-    const hit = OCC_BY_CODE.get(alias)!;
-    return { match: hit, others: fits.filter((o) => o.code !== hit.code).slice(0, 5), how: "alias" };
-  }
-  if (fits.length) return { match: fits[0], others: fits.slice(1, 6), how: "words" };
-  // Nothing fits every word: the closest titles by words shared (a word also counts when one is the start of the other).
-  const scored = OCC_LIST.map((o) => {
-    const t = words(o.title);
-    const score = q.filter((w) => t.some((x) => x === w || (w.length >= 4 && (x.startsWith(w) || w.startsWith(x)) && Math.min(x.length, w.length) >= 4))).length;
-    return { o, score };
-  })
-    .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score || LEVEL_RANK[a.o.level] - LEVEL_RANK[b.o.level] || b.o.employment - a.o.employment);
-  return { match: null, others: scored.slice(0, 5).map((s) => s.o), how: "none" };
+  const code = /^(\d{2})-?(\d{4})$/.exec(raw.trim().replace(/\s+/g, ""));
+  return matchOccupationIn(OCC_LIST, raw, { code: code ? `${code[1]}-${code[2]}` : null, aliases: OCC_ALIASES });
 }
 
 export interface AreaMatch {
@@ -333,7 +281,7 @@ export interface WageQuery {
 
 function rangeWords(f: Figure, cur: string): string {
   if (f.p10 !== null && f.p90 !== null) return ` The middle 80% earned between ${fmtMoney(f.p10, cur)} and ${fmtMoney(f.p90, cur)}.`;
-  if (f.p10 !== null) return ` The lowest-paid 10% earned under ${fmtMoney(f.p10, cur)}; BLS does not publish the 90th percentile here (above its top-code).`;
+  if (f.p10 !== null) return ` The lowest-paid 10% earned under ${fmtMoney(f.p10, cur)}; BLS does not publish the 90th percentile here (above its top-code, or not available).`;
   return "";
 }
 
