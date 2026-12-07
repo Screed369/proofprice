@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { writeDaily, writeMeta } from "../../lib/library/store";
 import {
-  anpFileUrl, brAnswerFromRow, brDailyRows, brFuelNow, brHarvest, brHistoryKey, brState, candidateMonths, latestWeek, parseAnpCsv, resolveBrPlace,
+  anpFileUrl, anpFileUrlShort, brAnswerFromRow, brDailyRows, brFuelNow, brHarvest, brHistoryKey, brState, candidateMonths, latestWeek, parseAnpCsv, resolveBrPlace,
 } from "./source";
 
 // Rows copied from ANP's real September 2026 files (probe of 14 Oct 2026):
@@ -227,8 +227,8 @@ test("BR: the collector reads the two newest monthly files of each group and ski
   }) as typeof fetch;
   try {
     const day = await brHarvest(new Date("2026-10-14T03:17:00Z"));
-    assert.equal(urls.filter((u) => u.includes("gasolina-etanol")).length, 3); // Oct (404), Sep, Aug
-    assert.equal(urls.filter((u) => u.includes("diesel-gnv")).length, 3);
+    assert.equal(urls.filter((u) => u.includes("gasolina-etanol")).length, 4); // Oct (404 under both file names), Sep, Aug
+    assert.equal(urls.filter((u) => u.includes("diesel-gnv")).length, 4);
     assert.equal(day.date, "2026-09-01");
     // the same rows arrive from two files (September and August stubs are identical): one price per station
     assert.equal(day.rows.find((r) => r.area === "ALL" && r.item === "petrol95")!.n, 12);
@@ -260,14 +260,28 @@ test("br-fuel: a download cut off mid-body is retried, then returns the file", a
   }
 });
 
-test("br-fuel: a 404 (month not published) is not retried", async () => {
+test("br-fuel: a 404 (month not published) is not retried, both file names are tried once", async () => {
   const { fetchMonth } = await import("./source");
   let calls = 0;
   const orig = globalThis.fetch;
   globalThis.fetch = (async () => { calls++; return { status: 404, ok: false } as any; }) as any;
   try {
     assert.equal(await fetchMonth(2026, 11, "diesel-gnv", 3, 1), null);
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
+test("br-fuel: from October 2026 the monthly file has the short name, and fetchMonth falls back to it", async () => {
+  assert.equal(anpFileUrlShort(2026, 11, "gasolina-etanol"), "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/11-gasolina-etanol.csv");
+  const { fetchMonth } = await import("./source");
+  const urls: string[] = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (u: any) => { urls.push(String(u)); return String(u).includes("-dados-abertos-") ? ({ status: 200, ok: true, text: async () => "old-name" } as any) : ({ status: 404, ok: false } as any); }) as any;
+  try {
+    assert.equal(await fetchMonth(2026, 9, "gasolina-etanol", 3, 1), "old-name");
+    assert.equal(urls.length, 2);
   } finally {
     globalThis.fetch = orig;
   }

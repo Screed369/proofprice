@@ -119,6 +119,12 @@ export function anpFileUrl(year: number, month: number, group: AnpGroup): string
   return `${ANP_BASE}/${year}/${mm}-dados-abertos-precos-${year}-${mm}-${group}.csv`;
 }
 
+/** From October 2026 ANP publishes the monthly files under a shorter name (11-gasolina-etanol.csv); same columns. */
+export function anpFileUrlShort(year: number, month: number, group: AnpGroup): string {
+  const mm = String(month).padStart(2, "0");
+  return `${ANP_BASE}/${year}/${mm}-${group}.csv`;
+}
+
 /** The current month and the two before it, newest first. */
 export function candidateMonths(now = new Date(), count = 3): { year: number; month: number }[] {
   const out: { year: number; month: number }[] = [];
@@ -254,18 +260,23 @@ async function fetchMonthOnce(url: string): Promise<string | null> {
 
 /** One monthly file, retried when the download is cut off or the server has a hiccup (the files are 4-9 MB). */
 export async function fetchMonth(year: number, month: number, group: AnpGroup, attempts = 3, pauseMs = 5000): Promise<string | null> {
-  const url = anpFileUrl(year, month, group);
-  let last: unknown;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return await fetchMonthOnce(url);
-    } catch (e: any) {
-      last = e;
-      if (typeof e?.status === "number" && e.status >= 400 && e.status < 500) throw e;
-      if (i < attempts - 1) await new Promise((r) => setTimeout(r, pauseMs * (i + 1)));
+  // ANP renamed the files in October 2026 (the old name 404s for newer months and the new one for older months): try both.
+  for (const url of [anpFileUrlShort(year, month, group), anpFileUrl(year, month, group)]) {
+    let last: unknown;
+    let text: string | null | undefined;
+    for (let i = 0; i < attempts && text === undefined; i++) {
+      try {
+        text = await fetchMonthOnce(url);
+      } catch (e: any) {
+        last = e;
+        if (typeof e?.status === "number" && e.status >= 400 && e.status < 500) throw e;
+        if (i < attempts - 1) await new Promise((r) => setTimeout(r, pauseMs * (i + 1)));
+      }
     }
+    if (text === undefined) throw last;
+    if (text !== null) return text;
   }
-  throw last;
+  return null;
 }
 
 /** Daily collector: the two newest monthly files of each product group (so a week that straddles a month end is whole). */
