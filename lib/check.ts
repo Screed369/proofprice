@@ -11,6 +11,7 @@ import { InputError } from "./http";
 import type { CategoryPlugin, HandleContext, Params } from "./plugin";
 import { exampleUrls, pickSource, toolShape, paramSchemas } from "./registry";
 import { joinAnd } from "./text";
+import { buildGuard } from "./guard";
 import { buildNegotiation, parseStance } from "./negotiation";
 import type { Negotiation, Stance } from "./negotiation";
 
@@ -59,7 +60,7 @@ export const OLD_POSTED_DAYS = 30;
 export const OLD_DAYS = 366;
 
 /** Words that are not parameters of the category: they belong to the check itself. */
-export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate"];
+export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard"];
 
 // ---------- resolving the category ----------
 
@@ -199,6 +200,8 @@ export interface JudgeInput {
   unit?: string | null;
   includes?: string | null;
   negotiate?: Stance | null;
+  /** Ask for a suggested spending ceiling (price guard). Goes into answer.extra.price_guard; no new top-level field. */
+  guard?: boolean;
 }
 
 function cannot(answer: PriceAnswer, input: JudgeInput, summary: string, reasons: string[], missing: string[]): CheckResult {
@@ -227,7 +230,9 @@ function echo(input: JudgeInput): CheckResult["input"] {
 
 /** Compare a price with an evidence answer. Pure: same inputs, same output (today only matters for the old-period flag). */
 export function judge(answer: PriceAnswer, input: JudgeInput, today: Date = new Date()): CheckResult {
-  const res = judgeCore(answer, input, today);
+  const base = judgeCore(answer, input, today);
+  // the guard rides inside the evidence answer's own `extra` block, so the answer shape and the result shape stay as they were
+  const res = input.guard ? { ...base, answer: { ...base.answer, extra: { ...(base.answer.extra ?? {}), price_guard: buildGuard(base.answer) } } } : base;
   if (!input.negotiate) return res;
   const p = answer.price;
   const line = p ? `Source: ${answer.source.name}, ${answer.source.publisher}; period ${periodText(answer)}${answer.sample_size ? `; ${answer.sample_size} records` : ""}.` : "";
@@ -395,6 +400,14 @@ function parseNegotiate(raw: unknown): Stance | null {
   return s;
 }
 
+function parseGuard(raw: unknown): boolean {
+  if (raw === undefined || raw === null || raw === "") return false;
+  const s = String(raw).trim().toLowerCase();
+  if (["true", "1", "yes", "ceiling"].includes(s)) return true;
+  if (["false", "0", "no"].includes(s)) return false;
+  throw new InputError("guard must be true or false: true adds a suggested spending ceiling (typical range, never advice).");
+}
+
 export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult> {
   const { fixed, params } = splitCheckArgs(raw);
   const cat = resolveCategory(deps.categories, fixed.category);
@@ -422,6 +435,7 @@ export async function runCheck(raw: Record<string, unknown>, deps: CheckDeps, ct
       unit: fixed.unit !== undefined ? String(fixed.unit) : null,
       includes: fixed.includes !== undefined ? String(fixed.includes) : null,
       negotiate: parseNegotiate(fixed.negotiate),
+      guard: parseGuard(fixed.guard),
     },
     today,
   );
@@ -454,6 +468,7 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
     unit: z.string().optional().describe("What the price is per, for example 'per month', 'per litre', 'per home'. Defaults to the evidence unit. A different unit gives cannot_judge."),
     includes: z.string().optional().describe("What the price includes or excludes, as free text (for example 'VAT included, delivery excluded'). Echoed back as a caution; it is not used to adjust the figure."),
     negotiate: z.enum(["buyer", "seller"]).optional().describe("Optional. Which side of the table you are on. Adds a negotiation block: the median and 10th/90th percentile as numbers to quote, the gap to the median, which side the evidence favours (leverage none/some/strong) and quotable evidence sentences. Evidence only, never advice on what to offer."),
+    guard: z.boolean().optional().describe("Optional. true adds answer.extra.price_guard: the 75th and 90th percentile of recorded prices as a ceiling a shopper could sign into a spending mandate, with n and period. Not given when the evidence is one official figure or fewer than 5 records. Evidence, not advice."),
   };
   // coreOnly (the MCP tool list): the category's own parameters are not listed one by one, which would repeat every name of every
   // category in the list an AI reads first; the tool accepts them all anyway (its input object is open) and its description says so.

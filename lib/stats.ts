@@ -15,6 +15,8 @@ export interface PriceSummary {
   median: number;
   low: number; // 10th percentile
   high: number; // 90th percentile
+  /** 75th percentile of the records; only the record-based builders know it (used by the price guard). */
+  p75?: number;
   min: number;
   max: number;
 }
@@ -27,6 +29,7 @@ export function summarise(values: number[]): PriceSummary | null {
     median: round(percentile(clean, 0.5)),
     low: round(percentile(clean, 0.1)),
     high: round(percentile(clean, 0.9)),
+    p75: round(percentile(clean, 0.75)),
     min: round(clean[0]),
     max: round(clean[clean.length - 1]),
   };

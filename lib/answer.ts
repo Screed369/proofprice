@@ -350,7 +350,7 @@ export function buildAnswer(opts: {
     method_url: (opts.baseUrl ?? "") + METHOD_URL,
     summary: summaryText,
     notice: NOTICE,
-    ...(opts.extra ? { extra: opts.extra } : {}),
+    ...(opts.extra || (enough && opts.summary!.p75 !== undefined) ? { extra: { ...(enough && opts.summary!.p75 !== undefined ? { p75: roundFigure(opts.summary!.p75) } : {}), ...(opts.extra ?? {}) } } : {}),
   }, src, retrievedAt, { published: opts.published, evidence: opts.evidence });
 }
 
