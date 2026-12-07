@@ -1,5 +1,6 @@
 import { JsonLd } from "../_components/JsonLd";
 import { Breadcrumbs } from "../_components/Breadcrumbs";
+import { CityLinks } from "../_components/CityLinks";
 import { sourcesGraph } from "../../lib/site/jsonld";
 import { pageMetadata } from "../../lib/site/meta";
 import { datasetInput, groupByCategory, sourceCards } from "../../lib/site/sources";
@@ -30,6 +31,7 @@ export default function Sources() {
         If you reuse a figure, show its source and the attribution line. Where a publisher&apos;s licence wording is still being confirmed, the
         licence line says so. Rules for all sources are on <a href="/trust">how we earn trust</a>.
       </p>
+      <CityLinks lead="The coverage by city, with each figure and its source:" />
 
       <div className="table-wrap">
         <table>

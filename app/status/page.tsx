@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "../_components/Breadcrumbs";
+import { CityLinks } from "../_components/CityLinks";
 import { dateTimeUtc, longDate, plural } from "../../lib/site/format";
 import { pageMetadata } from "../../lib/site/meta";
 import { sourceCards } from "../../lib/site/sources";
@@ -167,6 +168,7 @@ export default async function Status() {
         live each time a question arrives, so there is nothing to age. Each source&apos;s example request is checked against the live site
         after every release and monitored twice a day (see <a href="/trust">how we earn trust</a>).
       </p>
+      <CityLinks lead="The coverage by city:" />
       <div className="table-wrap">
         <table>
           <caption>

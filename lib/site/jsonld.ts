@@ -3,6 +3,7 @@
 
 import { noFullStop, type AnswerPage } from "./answer-pages";
 import { CONTACT, MCP_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./constants";
+import type { CityPage } from "./city-pages";
 import type { ExamplePage } from "./example-pages";
 
 export const ORG_ID = `${SITE_URL}/#organization`;
@@ -163,6 +164,8 @@ export function sourcesGraph(datasets: DatasetInput[]) {
 
 interface PageDatasetInput {
   url: string;
+  /** The fragment of the Dataset's @id (default "dataset"); a page with several datasets gives each its own. */
+  idSuffix?: string;
   name: string;
   description: string;
   source: { id: string; publisher: string; homepage: string; licence_url: string; attribution: string };
@@ -180,7 +183,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function pageDatasetLd(d: PageDatasetInput) {
   return {
     "@type": "Dataset",
-    "@id": `${d.url}#dataset`,
+    "@id": `${d.url}#${d.idSuffix ?? "dataset"}`,
     url: d.url,
     identifier: d.source.id,
     name: d.name,
@@ -358,6 +361,54 @@ export function answerPageGraph(page: AnswerPage, crumbs: { name: string; path: 
             "@type": "Answer",
             text: `${f.answer} Source: ${noFullStop(page.source.publisher)}. Licence: ${noFullStop(page.source.licence)}.${f.caveat ? ` ${f.caveat}` : ""}`,
           },
+        })),
+      },
+    ],
+  };
+}
+
+/** A city page: breadcrumbs, one Dataset per section (each with its own source and licence), and the FAQ the page shows word for word. */
+export function cityPageGraph(page: CityPage, crumbs: { name: string; path: string }[]) {
+  const url = absolute(page.path);
+  const datasets = page.sections.map((s) =>
+    pageDatasetLd({
+      url,
+      idSuffix: `dataset-${s.id}`,
+      name: `${s.heading} in ${page.name}`,
+      description: s.answer,
+      source: s.source,
+      countryCode: page.country,
+      countryName: page.countryName,
+      placeName: page.name,
+      categoryLabel: s.heading,
+      temporal: s.temporal,
+      dateModified: s.asOf,
+      restUrl: s.checkPath,
+    }),
+  );
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.h1,
+        description: page.description,
+        dateModified: page.asOf,
+        isPartOf: { "@id": WEBSITE_ID },
+        breadcrumb: breadcrumbLd(crumbs),
+        mainEntity: datasets.map((d) => ({ "@id": d["@id"] })),
+      },
+      ...datasets,
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        url,
+        mainEntity: page.sections.map((s) => ({
+          "@type": "Question",
+          name: s.question,
+          acceptedAnswer: { "@type": "Answer", text: s.answer },
         })),
       },
     ],

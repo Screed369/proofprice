@@ -19,6 +19,7 @@ import {
 } from "./registry";
 import { CATEGORY_LABEL, PAGE_SOURCES } from "./site/answer-pages";
 import { countryName } from "./site/areas";
+import { cityPages } from "./site/city-pages";
 import { clausePaths } from "./site/fuel-clause";
 import { CONTACT, MCP_LITE_URL, MCP_URL, SITE_URL } from "./site/constants";
 import { LITE_TOOLS } from "./mcp-tools";
@@ -133,18 +134,23 @@ export interface SitemapLibrary {
   indexPaths: string[]; // /prices/<country> and /prices/<country>/<category>
   /** /fuel-clause and one page per country that has a weekly diesel record. Optional so older callers and tests need not pass it. */
   clausePaths?: string[];
+  /** One page per city (/prices/<country>/<city>), with the newest library day behind each. Optional so older callers and tests need not pass it. */
+  cityPages?: { path: string; asOf: string | null }[];
   newestDay: string | null;
 }
 
 /** Pages with a place of their own (every place of a library source) rank above the pages a manifest lists as examples. */
 const BULK_PRIORITY = 0.5;
 const EXAMPLE_PRIORITY = 0.4;
+/** A city page gathers several figures for the place people actually search for, so it ranks above a single-figure page. */
+const CITY_PRIORITY = 0.7;
 
 export function libraryForSitemap(): SitemapLibrary {
   return {
     answerPages: pageRefs().map((p) => ({ path: p.path, category: p.category, asOf: p.asOf, priority: p.mode === "bulk" ? BULK_PRIORITY : EXAMPLE_PRIORITY })),
     indexPaths: countryGroups().flatMap((g) => [g.path, ...g.categories.map((c) => c.path)]),
     clausePaths: clausePaths(),
+    cityPages: cityPages().map((p) => ({ path: p.path, asOf: p.asOf })),
     newestDay: newestLibraryDay(),
   };
 }
@@ -186,7 +192,13 @@ export function buildSitemap(site = SITE_URL, now = new Date(), library: Sitemap
     changeFrequency: "weekly",
     priority: p === "/fuel-clause" ? 0.6 : 0.5,
   }));
-  return [...fixed, ...indexes, ...answers, ...clauses];
+  const cities: SitemapEntry[] = (library.cityPages ?? []).map((p) => ({
+    url: at(p.path),
+    lastModified: dayOrNow(p.asOf, now),
+    changeFrequency: "daily",
+    priority: CITY_PRIORITY,
+  }));
+  return [...fixed, ...indexes, ...cities, ...answers, ...clauses];
 }
 
 // ---------- llms-full.txt ----------
@@ -220,6 +232,15 @@ export function pricePageLines(baseUrl: string): string[] {
   return [...byCategory.values()]
     .sort((a, b) => a.label.localeCompare(b.label, "en"))
     .map((e) => `  - ${e.label}, by country: ${e.items.sort((a, b) => a.name.localeCompare(b.name, "en")).map((i) => `${i.name} ${baseUrl}${i.path}`).join("; ")}`);
+}
+
+/** One line naming the city pages (/prices/<country>/<city>); empty when no city has enough data. */
+export function cityPageLines(baseUrl: string): string {
+  const pages = cityPages();
+  if (!pages.length) return "";
+  return `  - City pages (one page per city with what homes sold for, rents, fuel, groceries and mortgage rates where we hold the figure, each labelled paid, official statistic or posted): ${pages
+    .map((p) => `${p.name} ${baseUrl}${p.path}`)
+    .join("; ")}`;
 }
 
 export function buildLlmsFullTxt(baseUrl: string): string {
@@ -256,6 +277,7 @@ Contact: ${CONTACT}
 - Status of the price library and sources (last collection, days held, last error): ${baseUrl}/status
 - Prices by place (latest median and typical range, from the daily price library): ${baseUrl}/prices
 ${pricePageLines(baseUrl).join("\n")}
+${cityPageLines(baseUrl)}
 - Each place or item has its own page at ${baseUrl}/prices/<country>/<category>/<place>: the latest figure with its date, the source and licence, and a link to the live REST answer. Figures built from records show the median, the typical range (10th–90th percentile) and the number of records, and only when at least ${MIN_PUBLISH} records sit behind them; official statistics are shown as such, with the reference period the publisher states. Where a source is answered live only, the page gives the question, the MCP tool and the REST link and no number: call the tool for the figure.
 `);
 
