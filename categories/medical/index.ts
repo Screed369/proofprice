@@ -2,7 +2,7 @@
 // The tool name pricepaid_medical_prices is public: never rename it.
 import { z } from "zod";
 import { defineCategory } from "../../lib/plugin";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "medical",
@@ -12,14 +12,7 @@ export default defineCategory({
   title: "Doctor and hospital prices paid",
   noun: "Doctor and hospital prices",
   description: (places) =>
-    "Use this when a user asks what a medical service or hospital stay costs, or what was actually paid for it, for example an office visit, an MRI, a colonoscopy, physical therapy, a knee replacement or a pneumonia stay, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the official average amount the public health insurer allowed per service (doctors' services, in an office or a facility) or paid per hospital stay (by hospital-stay group), nationally or for one state where the source publishes it, " +
-    "with the number of services or discharges behind it, the share the insurer itself paid, the national average for comparison and the data year, plus the official source and licence. " +
-    "These are public-insurance rates (price_type official_statistic): what the insurer allowed or paid, NOT private-insurance negotiated prices or cash prices, which are usually higher, and not a quote. " +
-    "A published average, so the range fields are null. Facility figures are the doctor's fee only; the hospital's or surgery centre's fee is separate. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for a quote or what a specific hospital or doctor charges, private-insurance or out-of-pocket costs, drug or prescription prices, dental or vision plans, or other countries.",
+    "What medical services and hospital stays cost or were paid, for example an office visit, MRI, physical therapy, knee replacement, hospital stay or care-home week. " + coversLine(places) + " Returns the official average or tariff amount the public insurer or regulator allowed or paid per service or stay, with counts where published, the national average, the data year, source and licence. Public-insurance rates or published tariffs (price_type official_statistic): not private-insurance or cash prices (usually higher) and not a quote; range fields are null. Facility figures are the doctor's fee only. Not for what one hospital or doctor charges, private cover or drug prices. " + SEE_COVERAGE,
   params: {
     service: z
       .string()

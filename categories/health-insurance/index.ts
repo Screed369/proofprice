@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const AGE: Record<string, string> = {
   adult: "adult", adults: "adult", erwachsene: "adult", "26+": "adult",
@@ -26,12 +26,7 @@ export default defineCategory({
   title: "Health insurance premiums (approved tariffs)",
   noun: "Health insurance premiums",
   description: (places) =>
-    "Use this when a user asks what compulsory basic health insurance costs per month under the approved tariffs, for example for an adult in a region with a given deductible, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the median monthly premium with the typical range (10th to 90th percentile) across the insurers' approved tariffs, the number of tariffs behind it, the period, a confidence label, and the official source and licence. " +
-    "These are posted list tariffs approved by the regulator, the same for everyone in a region and age group, not amounts paid by individuals and not a personal quote. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for a personal quote, for supplementary or private cover, or for countries not listed.",
+    "Monthly premiums of compulsory or standard health insurance under approved tariffs, for example for an adult in a region with a given deductible. " + coversLine(places) + " Returns the median monthly premium with the typical range (10th-90th percentile) across approved tariffs, the number of tariffs, the period, a confidence label, source and licence. Posted list tariffs approved by the regulator, the same for everyone in a region and age group: not amounts paid by individuals and not a personal quote. Not for supplementary or private cover. " + SEE_COVERAGE,
   params: {
     area: z.string().min(2).optional().describe("Region (see the country notes), e.g. a canton code such as 'ZH'. Leave out for the whole country."),
     age_group: z.enum(["adult", "young_adult", "child"]).optional().describe("Age group: adult (26+, default), young_adult (19-25) or child (0-18)."),

@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const AGE_ALIASES: Record<string, "infant" | "toddler" | "preschool" | "school-age"> = {
   infant: "infant", infants: "infant", baby: "infant", babies: "infant", "under 2": "infant", "under-2": "infant", "under2": "infant",
@@ -35,14 +35,7 @@ export default defineCategory({
   title: "Childcare prices paid",
   noun: "Childcare prices",
   description: (places) =>
-    "Use this when a user asks what childcare costs parents: the price of a nursery, daycare, childminder or after-school place for a baby, toddler, preschool or school-age child in a county, region, state or city, " +
-    `or how childcare prices compare, in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "These are official surveys and statistics of the fees providers charge parents (or what households report paying), not adverts or listings, and they are before public subsidies or funded hours unless the answer says otherwise. " +
-    "Each answer is an official average or median (price_type official_statistic): the range fields are null, and there is a sample size only where the publisher gives one. " +
-    "Every answer states its unit (for example US dollars per week, or pounds per hour), the year it describes, a confidence label, and the official source and licence. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Some of this data is several years old: always read the period in the answer. " +
-    "Do not use for the cost of a specific nursery, advertised fees or waiting-list prices, the value of government subsidies, tuition for schools or universities, babysitting or nanny wages, or other countries.",
+    "What childcare costs parents: nursery, daycare, childminder or after-school fees in a county, region, state or city. " + coversLine(places) + " Returns an official average or median (price_type official_statistic) with its unit, the year it describes, a confidence label, source and licence; range fields are null and a sample size appears only where the publisher gives one. Fees charged to parents (or reported by households), before subsidies unless the answer says otherwise. Some data is several years old, so the period matters. Not for one nursery's fee, waiting-list prices, subsidy values, school tuition or nanny wages. " + SEE_COVERAGE,
   params: {
     area: z.string().min(2).optional().describe("Place: a county, a region, a local authority, or a state or city where the source says so (examples: 'Cook County, IL', 'London', 'Dublin'). Leave out for the whole country, where the source has a national figure."),
     age_group: z.enum(["infant", "toddler", "preschool", "school-age"]).optional().describe("Age of the child: infant (under 2), toddler (2), preschool (3 to 4 or until school), school-age. Each source says how it defines them. Leave out for the source's default (see the answer)."),

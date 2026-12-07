@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "price-levels",
@@ -14,13 +14,7 @@ export default defineCategory({
   title: "Price levels: how expensive a country is compared with others",
   noun: "Price level",
   description: (places) =>
-    "Use this when a user asks how expensive a country is compared with an international average, for everyday spending such as food, housing, transport, health, clothing or restaurants, " +
-    "for example 'is food dearer here than in a neighbouring country', 'how much more expensive is a country than the average' or what a dollar buys in local currency (purchasing power parity), in " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the price level index (100 = the comparison average, 120 = prices 20% above it), the PPP rate in national currency, the year, the last years, the rank among the countries surveyed, and the official source and licence. " +
-    "This is a price level index from the international PPP survey (price_type official_statistic), not a shop price, not a receipt and not a range, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for the price of a particular product, a town or city, exchange rates on the money market, or for countries that are not listed.",
+    "How expensive a country is compared with others: price level indices and purchasing power parity for food, housing, transport, health, clothing, restaurants and total spending. " + coversLine(places) + " Returns the index (100 = the comparison average), the PPP rate in national currency, the year, recent years, the rank among countries surveyed, source and licence. An index from official or international price surveys (price_type official_statistic), not a shop price or a range: no sample size. Not for one product, a town or market exchange rates. " + SEE_COVERAGE,
   params: {
     measure: z
       .enum(["price_level", "inflation"])

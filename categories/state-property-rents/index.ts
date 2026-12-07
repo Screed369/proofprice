@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str, num } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const ALLOCATION: Record<string, string> = {
   tender: "tender", tenders: "tender", bid: "tender", bidding: "tender", "open tender": "tender", "e bidding": "tender", ebidding: "tender",
@@ -21,12 +21,7 @@ export default defineCategory({
   title: "Rents awarded on state-owned property (tender and allocation results)",
   noun: "State-property rent awards",
   description: (places) =>
-    "Use this when a user asks what rent was awarded, per month, for leasing state-owned land or buildings (a childcare centre, student hostel, school, office, storage or nursery site) through a government tender, direct allocation or auction, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the median monthly rent contracted for the first lease term, a typical range (10th-90th percentile), the number of awards, the period covered, a confidence label, and the official source and licence. " +
-    "These are contract rents from award results (winning bids), not market rents, not asking rents and not home rents; the winning bidder is never shown. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for home rents, rents of private commercial property, sale prices, or a quote for one particular site, or for countries that are not listed.",
+    "Monthly rents awarded for leasing state-owned land or buildings (childcare centre, hostel, school, office, storage) through tender, allocation or auction. " + coversLine(places) + " Returns the median monthly rent contracted for the first lease term, a typical range (10th-90th percentile), the number of awards, the period, a confidence label, source and licence. Contract rents from award results (winning bids): not market, asking or home rents; the winning bidder is never shown. Not for home rents, private commercial rents or one particular site. " + SEE_COVERAGE,
   params: {
     use: z.string().min(2).optional().describe("Word or phrase for the tendered use, matched in the tender's permitted uses, e.g. childcare, hostel, school, storage, nursery, office. Leave out for all awards."),
     allocation: z.enum(["tender", "direct", "auction"]).optional().describe("How the site was allocated: tender (default mix), direct = direct allocation, auction. Leave out for all."),

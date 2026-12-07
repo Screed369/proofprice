@@ -75,20 +75,19 @@ test("category.prepare: item is required and trimmed, region is trimmed or dropp
   assert.throws(() => prepare({ country: "IE", item: "x".repeat(81) }), /too long/);
 });
 
-test("tool description: says what the figures are (statistics offices, CPI shelf prices, not receipts) and names every country", () => {
+test("tool description: says what the figures are (official shelf-price records, CPI, not receipts) and covers every country", () => {
   const sources = sourcesFor("groceries");
   assert.ok(sources.length >= 1);
   const d = toolDescription(category);
-  assert.match(d, /^Use this when/);
-  assert.match(d, /Do not use/);
-  assert.match(d, /national statistics office/i);
+  assert.doesNotMatch(d, /^Use this/);
+  assert.match(d, /^Shop prices of everyday grocery items/);
+  assert.match(d, /Not for/);
+  assert.match(d, /statistics office/i);
   assert.match(d, /consumer price index/i);
   assert.match(d, /not receipts/i);
   assert.match(d, /item definition/i);
   assert.match(d, /reference month/i);
   assert.match(d, /change on a year earlier/i);
-  for (const s of sources) {
-    assert.ok(d.includes(s.placeName), `description should name ${s.placeName}`);
-    for (const code of s.countries) assert.ok(new RegExp(`country (?:[A-Z]{2}, )*${code}\\b`).test(d), `description should give the country code ${code}`);
-  }
+  const codes = new Set(sources.flatMap((s) => s.countries));
+  assert.ok(new RegExp(`${codes.size} countries \\(the country parameter lists them\\)`).test(d) || [...codes].every((c) => new RegExp(`\\b${c}\\b`).test(d)), "description should give the countries or their count");
 });

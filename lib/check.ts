@@ -479,14 +479,14 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
   return shape;
 }
 
-export function checkToolDescription(categories: CategoryPlugin[]): string {
+export function checkToolDescription(_categories: CategoryPlugin[]): string {
   return (
-    "Use this before paying: when a user or agent has a proposed price for something (a rent, a home, a litre of fuel, a medicine, a contract) and wants to know whether it is typical against recorded official evidence. " +
-    `Give the category (${joinAnd(categories.map((c) => c.id))}), the country, the same parameters that category's own tool takes, and the price. ` +
-    "It runs the category's normal answer and returns a verdict: within, above or below the typical range (10th–90th percentile of recorded prices) when the evidence is a set of records; " +
-    "about, above or below the average when the evidence is one official average or median (within 5% counts as about average, and it says plainly this is an average, not a distribution); or cannot_judge, with the reason, " +
-    "when the currency or unit differs (ProofPrice never converts), there are too few records or nothing matched. " +
-    "It also returns where the price sits (for example '27% above the median and above the 90th percentile'), the reasons and cautions (posted prices are not paid prices, old periods), what is missing, one quotable sentence, and the full evidence answer with source, licence and audit-trail fields to keep with the reasoning. " +
-    "Do not use it to value one specific item or address, as financial or legal advice, or to compare prices in different currencies or units."
+    "Checks a proposed price (a rent, a home, a litre of fuel, a medicine, a contract) against recorded official evidence: is it typical? " +
+    "Takes the category (the category parameter lists the names), the country, the price and that category's own parameters. " +
+    "Returns a verdict: within, above or below the typical range (10th-90th percentile of recorded prices) when the evidence is a set of records; " +
+    "about, above or below the average when it is one official average or median (within 5% counts as about average, and the answer says it is an average, not a distribution); " +
+    "or cannot_judge, with the reason, when the currency or unit differs (ProofPrice never converts), there are too few records or nothing matched. " +
+    "Also returns where the price sits (for example 27% above the median), reasons and cautions (posted prices are not paid prices, old periods), what is missing, one quotable sentence, and the full evidence answer with source and licence. " +
+    "Not for valuing one specific item or address, as financial or legal advice, or for comparing different currencies or units."
   );
 }

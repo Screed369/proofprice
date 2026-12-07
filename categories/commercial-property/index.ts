@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const TYPE_ALIASES: Record<string, "commercial" | "land"> = {
   commercial: "commercial", shop: "commercial", shops: "commercial", office: "commercial", offices: "commercial", retail: "commercial",
@@ -19,11 +19,7 @@ export default defineCategory({
   title: "Commercial property and land sale prices actually paid",
   noun: "Commercial property and land sales",
   description: (places) =>
-    "Use this when a user asks what shops, offices, workshops, warehouses or other commercial premises actually sold for, or what a plot of non-farm land (a building plot) sold for, per square metre, in a town or postcode, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. Returns the median price per square metre, a typical range (10th–90th percentile), ` +
-    "the number of sales, the period covered, a confidence label, and the official source and licence, from government sale records (prices paid, not asking prices). " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for homes, farmland, rents, asking prices or listings, the value of one particular building, or other countries.",
+    "Prices people actually paid for shops, offices, workshops, warehouses, other commercial premises and non-farm building plots, per square metre, in a town or postcode. " + coversLine(places) + " Returns the median price per m2, a typical range (10th-90th percentile), the number of sales, the period, a confidence label, source and licence, from government sale records (prices paid, not asking prices). Not for homes, farmland, rents, listings or the value of one building. " + SEE_COVERAGE,
   params: {
     town: z.string().min(2).optional().describe("Town or city."),
     postcode: z.string().optional().describe("Postcode, for a precise area."),

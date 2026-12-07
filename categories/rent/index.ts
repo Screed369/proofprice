@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const TYPE_ALIASES: Record<string, "any" | "apartment" | "house" | "room"> = {
   any: "any", all: "any",
@@ -28,14 +28,7 @@ export default defineCategory({
   title: "Rents paid",
   noun: "Rents paid",
   description: (places) =>
-    "Use this when a user asks what rent tenants actually pay or have agreed for a home in a town, area or postcode, how much it costs to rent a flat, house or room there, " +
-    `or how rents compare, in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "These are rents actually agreed or paid, taken from official records and statistics: registered tenancies, rental bond lodgements, approved rentals, or official rent statistics built from administrative records of tenancies. " +
-    "Where the source holds individual rents the answer is a median with a typical range (10th–90th percentile) and the number of rents; " +
-    "where the source publishes an average or median (price_type official_statistic) the range fields are null and there is no sample size. " +
-    "Every answer states its unit (rent per month or per week, in the local currency), the period covered, a confidence label, and the official source and licence. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for asking rents or listings, holiday lets, commercial rent, rent for a specific address, home sale prices, or other countries.",
+    "Rents tenants actually pay or have agreed for a home (flat, house or room) in a town, area or postcode. " + coversLine(places) + " Returns rent per month or week in local currency with the period, a confidence label, source and licence. Where the source holds individual rents the answer is a median with a typical range (10th-90th percentile) and the number of rents; where it publishes an average or median (price_type official_statistic) the range is null and there is no sample size. From registered tenancies, bond lodgements, approved rentals or official statistics. Not for asking rents, listings, holiday lets, commercial rent, one address or sale prices. " + SEE_COVERAGE,
   params: {
     town: z.string().min(2).optional().describe("Town, city or local area."),
     postcode: z.string().optional().describe("Postcode, for a precise area."),

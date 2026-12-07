@@ -38,11 +38,12 @@ test("tool: what is required, months defaults to 24 and must be 1 to 60", () => 
 
 test("tool: the description says what it is for, what it is not for, and that values are totals", () => {
   const text = contracts.description([
-    { place: "the EU", freshness: "Daily" } as any,
-    { place: "the US", freshness: "Daily" } as any,
+    { place: "the EU", code: "FR", freshness: "Daily" } as any,
+    { place: "the US", code: "US", freshness: "Daily" } as any,
   ]);
-  assert.match(text, /^Use this when/);
-  assert.match(text, /Do not use/);
+  assert.match(text, /^Prices governments/);
+  assert.match(text, /Countries: FR, US\./);
+  assert.match(text, /Not for/);
   assert.match(text, /TOTAL values per contract/);
   assert.match(text, /fewer than 5 awards/);
 });

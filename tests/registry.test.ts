@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import {
-  CATEGORIES, SOURCE_PLUGINS, categoryById, exampleUrls, fallbackProblems, paramSchemas, paramsFromQuery, runCategory, sourcesFor, toolDescription, toolShape,
+  CATEGORIES, SOURCE_PLUGINS, categoryById, countriesFor, exampleUrls, fallbackProblems, paramSchemas, paramsFromQuery, runCategory, sourcesFor, toolDescription, toolShape,
 } from "../lib/registry";
 import { SOURCE_FOLDERS, CATEGORY_FOLDERS } from "../lib/registry.generated";
 import { normaliseCountry } from "../lib/countries";
@@ -121,9 +121,16 @@ test("every tool schema builds and describes every covered place", () => {
     const shape = toolShape(c);
     assert.ok(z.object(shape));
     const d = toolDescription(c);
-    assert.match(d, /^Use this when/);
-    assert.match(d, /Do not use/);
-    for (const s of sourcesFor(c.id)) assert.ok(d.includes(s.placeName), `${c.tool} description should mention ${s.placeName}`);
+    // Directory review (Dec 2026): the first sentence is the plain phrase an agent searches for; the text says what the tool does not
+    // cover; no instructions to the model; countries are given as codes (or a count, with the country parameter listing them).
+    assert.doesNotMatch(d, /^Use this|\b(you must|must always|always call|call this first)\b/i, `${c.tool} description should describe, not instruct`);
+    assert.match(d, /\bNot for\b/, `${c.tool} description should say what the tool does not cover`);
+    const covered = countriesFor(c.id);
+    assert.ok(
+      /the country parameter lists them/.test(d) || covered.every((code) => new RegExp(`\\b${code}\\b`).test(d)),
+      `${c.tool} description should give every country code, or say that the country parameter lists them`,
+    );
+    assert.ok(d.length <= 1200, `${c.tool} description is ${d.length} characters: keep per-source detail in pricepaid_coverage`);
     // Directory policy: descriptions say what this tool does and does not do, never instructions about other tools.
     for (const text of [d, c.history?.description ?? ""]) {
       assert.ok(!/\(use [^)]*\)|use pricepaid_|call pricepaid_/i.test(text), `${c.tool} description points to another tool: say only what this tool does not cover`);

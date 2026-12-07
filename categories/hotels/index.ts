@@ -3,7 +3,7 @@
 // These are NOT booking prices or quotes: statistics offices survey hotels and publish the average price actually charged per occupied room.
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "hotels",
@@ -13,13 +13,7 @@ export default defineCategory({
   title: "Hotel room prices",
   noun: "Hotel room prices",
   description: (places) =>
-    "Use this when a user asks what a hotel room costs per night, on average, in a country, region, province or city in " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}, or how hotel prices changed on a year earlier. ` +
-    "Returns the official average daily rate: the average price actually charged per occupied hotel room per night, published monthly by the national statistics office from its hotel survey, " +
-    "with the month, the change on the same month a year earlier where published, the official source and licence. " +
-    "This is a published average over all hotels in the area, not a range of individual bookings and not a quote for a date, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for the price of one named hotel, a booking for particular dates, holiday rentals or hostels, or for countries that are not listed.",
+    "Average hotel room price per night (average daily rate) in a country, region, province or city, and the change on a year earlier. " + coversLine(places) + " Returns the official average price actually charged per occupied room per night, from the national hotel survey, with its month or year, the change where published, source and licence. A published average over all hotels (price_type official_statistic): range fields are null and there is no sample size. Not for one named hotel, a booking for dates, holiday rentals or hostels. " + SEE_COVERAGE,
   params: {
     area: z
       .string()

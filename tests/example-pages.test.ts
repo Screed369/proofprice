@@ -540,7 +540,7 @@ const fakePlace: ToolPlace = {
 test("every category describes only the places the registry gives it: no country named by hand", () => {
   for (const cat of CATEGORIES) {
     const text = cat.description([fakePlace]);
-    assert.match(text, /Atlantis/, `${cat.id} does not use its places`);
+    assert.match(text, /\bAT\b/, `${cat.id} does not use its places (their country codes)`);
     for (const w of COUNTRY_WORDS) assert.ok(!mention(text, w), `${cat.id} names "${w}" by hand`);
     // Parameter texts are generic too: a country-specific hint belongs in the source's paramNotes.
     for (const [name, schema] of Object.entries(cat.params)) {
@@ -558,8 +558,8 @@ test("every category description copes with one place, many places and none", ()
       assert.ok(!/undefined|\[object/.test(text), `${cat.id}: ${text}`);
     }
     const two = cat.description([fakePlace, { ...fakePlace, place: "Lemuria", code: "LE" }]);
-    assert.match(two, /Atlantis/);
-    assert.match(two, /Lemuria/);
+    assert.match(two, /\bAT\b/);
+    assert.match(two, /\bLE\b/);
   }
 });
 
@@ -570,7 +570,8 @@ test("the real tool descriptions mention a country only when a source behind the
     for (const w of COUNTRY_WORDS) {
       if (mention(description, w)) assert.ok(mention(known, w), `${cat.id} describes "${w}" but no source behind it does`);
     }
-    for (const p of toolPlaces(cat)) assert.ok(description.includes(p.place), `${cat.id} leaves out ${p.place}`);
+    // Countries are given as codes (or a count when the list is long: the country parameter then lists them).
+    for (const p of toolPlaces(cat)) assert.ok(description.includes(p.code) || /the country parameter lists them/.test(description), `${cat.id} leaves out ${p.code}`);
   }
 });
 

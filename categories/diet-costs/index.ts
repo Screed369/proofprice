@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "diet-costs",
@@ -15,13 +15,7 @@ export default defineCategory({
   title: "Cost of a healthy diet per person per day",
   noun: "Healthy diet cost",
   description: (places) =>
-    "Use this when a user asks how much it costs to eat healthily in a country, for example the cost of the cheapest healthy diet per person per day, how that cost changed on a year earlier, or how much of it goes on fruit, vegetables, animal-source foods, legumes and nuts, oils and fats or starchy staples, in " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the World Bank's modelled cost of a least-cost healthy diet, built from the food prices collected for the International Comparison Program: the figure in the country's own currency and in international (PPP) dollars, the year, " +
-    "the change on the previous year, the years since 2017, and the official source and licence. " +
-    "This is a modelled national estimate (price_type official_statistic), not a shop receipt, not what one household paid and not a range, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for the price of a particular food or shop, restaurant meals, a family's real food bill, or for countries that are not listed.",
+    "Cost of a healthy diet per person per day in a country, and how it changed on a year earlier. " + coversLine(places) + " Returns the World Bank's modelled cost of a least-cost healthy diet in local currency and international (PPP) dollars, the year, the change on the previous year, the years since 2017, source and licence. A modelled national estimate (price_type official_statistic), not a receipt or what one household paid: range fields are null and there is no sample size. Not for one food, restaurant meals or a family's real food bill. " + SEE_COVERAGE,
   params: {
     food_group: z
       .string()

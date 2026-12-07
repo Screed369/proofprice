@@ -70,19 +70,27 @@ function dedupe(text: string): string {
     .join(" ");
 }
 
-const COUNTRY_MAX = 260;
-const PARAM_MAX = 240;
+/** The country parameter's description in the tool list. The enum beside it already lists every code; which source answers where, and
+ *  what each country's notes say, is in pricepaid_coverage (and openapi.json, which keeps the full text). */
+export const COUNTRY_SLIM = "ISO 3166-1 alpha-2 code of a covered country (the allowed values are listed). Sources and notes per country: pricepaid_coverage.";
+const PARAM_MAX = 100;
+/** A tool with many source-specific parameters (more than 12) gets shorter notes each, so no single tool outgrows about 800 tokens. */
+const PARAM_MAX_MANY = 80;
 
 /** The same validators with shorter descriptions (see top of file). */
 export function slimShape(shape: Record<string, ZodTypeAny>): Record<string, ZodTypeAny> {
   const out: Record<string, ZodTypeAny> = {};
+  const max = Object.keys(shape).length > 12 ? PARAM_MAX_MANY : PARAM_MAX;
   for (const [name, schema] of Object.entries(shape)) {
     const d = schema.description;
     if (!d) {
       out[name] = schema;
       continue;
     }
-    const max = name === "country" ? COUNTRY_MAX : PARAM_MAX;
+    if (name === "country") {
+      out[name] = schema.describe(COUNTRY_SLIM);
+      continue;
+    }
     out[name] = d.length <= max ? schema : schema.describe(clip(dedupe(d), max));
   }
   return out;

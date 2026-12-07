@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const CYCLE: Record<string, "first" | "second"> = {
   first: "first", "first cycle": "first", bachelor: "first", bachelors: "first", undergraduate: "first", ba: "first", bsc: "first",
@@ -30,12 +30,7 @@ export default defineCategory({
   title: "University tuition fees",
   noun: "University tuition fees",
   description: (places) =>
-    "Use this when a user asks what a university or college charges students per year (tuition or registration fees for a bachelor's or master's degree) " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}, or how fees compare between countries or between home and international students. ` +
-    "Returns the official statutory fee levels published for a country and academic year: the most common annual fee, the minimum and the maximum, in national currency with a euro equivalent. " +
-    "These are posted fee levels set by law or by universities, not what any one student paid and not a range built from sales: there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Fees are before grants, loans and fee waivers. Do not use for the price of one named course or university, living costs or rent, school fees, or countries that are not listed.",
+    "University tuition fees per year for a bachelor's or master's degree, by country and academic year, including home versus international students where published. " + coversLine(places) + " Returns the official statutory fee levels: the most common annual fee, the minimum and the maximum, in national currency with a euro equivalent, source and licence. Posted fee levels set by law or by universities, before grants, loans and waivers: not what one student paid; no sample size. Not for one named course or university, living costs or school fees. " + SEE_COVERAGE,
   params: {
     cycle: z.enum(["first", "second"]).optional().describe("Degree level: first = bachelor's (first cycle, the default), second = master's (second cycle). Also accepts bachelor, master, undergraduate, postgraduate."),
     student_group: z.enum(["home", "international", "non-state-subsidised", "specific-discipline", "foreign-language"]).optional().describe("Who pays: home (nationals and EU students who pay home fees, the default), international (students from outside the EU/EEA), non-state-subsidised (self-financed places), specific-discipline (for example medicine), foreign-language (courses taught in another language)."),

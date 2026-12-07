@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "insurance",
@@ -14,12 +14,7 @@ export default defineCategory({
   title: "Insurance premiums paid",
   noun: "Insurance premiums",
   description: (places) =>
-    "Use this when a user asks what insurance actually costs the people who hold it, for example what homeowners pay per year for flood insurance in a ZIP code or state, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the median yearly charge with the typical range (10th to 90th percentile) across real policies, the number of policies behind it, the period, a confidence label, and the official source and licence. " +
-    "Only aggregates are returned, never one policy, and never fewer than 5 policies. Read the method in the answer: some premiums are set partly by public rules, so they are real charges but not a free-market quote. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for a personal quote, for insurance that is not covered by a source here, for the value or replacement cost of a home, or for other countries.",
+    "What insurance actually costs the people who hold it, for example yearly flood insurance premiums in a ZIP code or state. " + coversLine(places) + " Returns the median yearly charge with the typical range (10th-90th percentile) across real policies, the number of policies, the period, a confidence label, source and licence. Aggregates only: never one policy and never fewer than 5. Some premiums are set partly by public rules, so they are real charges but not a free-market quote. Not for a personal quote, the value of a home or insurance types no source covers. " + SEE_COVERAGE,
   params: {
     area: z.string().min(2).optional().describe("Place: a 5-digit ZIP code or a state code, depending on the country notes (examples: '32935', 'TX'). Required."),
   },

@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str, num } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const FARE_TYPE: Record<string, string> = {
   adult: "adult", adults: "adult", standard: "adult", regular: "adult",
@@ -27,12 +27,7 @@ export default defineCategory({
   title: "Public transport fares (posted fare tables)",
   noun: "Public transport fares",
   description: (places) =>
-    "Use this when a user asks what a public transport journey costs under the published fare table, for example a metro ride of a given distance for an adult, senior or student, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the posted fare for the journey with the fare group, distance band and time band, the period, and the official source and licence. " +
-    "These are posted fares set by the operator or regulator, the same for everyone in a fare group, not amounts paid by individuals and not a ticket or a quote; there is no sample size and no range. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for taxis or ride-hailing, flights, fuel, a personal quote or passes, or for countries that are not listed.",
+    "Posted public transport fares for a journey, for example a metro ride of a given distance for an adult, senior or student. " + coversLine(places) + " Returns the posted fare with its fare group, distance band and time band, the period, source and licence. Fares set by the operator or regulator, the same for everyone in a fare group (price_type posted_price): not amounts paid by individuals, not a ticket or a quote; no sample size and no range. Not for ride-hailing, flights, fuel, personal quotes or passes. " + SEE_COVERAGE,
   params: {
     fare_type: z.enum(["adult", "senior", "student", "workfare", "disability"]).optional().describe("Fare group (default adult). The groups available depend on the country notes."),
     distance_km: z.number().min(0).optional().describe("Journey distance in kilometres (default 5). The fare is looked up in the published distance band."),

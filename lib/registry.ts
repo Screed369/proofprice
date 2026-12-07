@@ -273,7 +273,7 @@ export function pickSource(cat: CategoryPlugin, params: Params): { src: SourcePl
   const src = findSource(cat.id, country);
   if (!src) {
     const labels = sourcesFor(cat.id).map((s) => s.info.country);
-    throw new InputError(`${cat.noun} are available for ${joinAnd(labels)} so far. Not yet: ${String(params.country)}.`);
+    throw new InputError(`${cat.noun} are available for ${joinAnd(labels)} so far. Not yet: ${String(params.country)}. Send country as one of: ${covered.join(", ")}.`);
   }
   const withCountry = { ...params, country };
   const prepared = cat.prepare ? cat.prepare(withCountry) : withCountry;
@@ -473,7 +473,7 @@ export function runHistory(cat: CategoryPlugin, params: Params, ctx: HandleConte
   const { src, prepared } = pickSource(cat, params);
   if (src.noHistory) throw new InputError(src.noHistory);
   if ((!src.harvest && !src.backfill) || !src.historyKey) {
-    throw new InputError(`We do not keep daily history for ${src.info.country} ${cat.noun.toLowerCase()} yet.`);
+    throw new InputError(`We do not keep daily history for ${src.info.country} ${cat.noun.toLowerCase()} yet. Send another country, or ask the category's main tool for the current figure.`);
   }
   const monthlyAsked = num(params.months) !== undefined;
   const key = src.historyKey(prepared, { monthly: monthlyAsked });

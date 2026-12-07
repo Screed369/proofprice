@@ -200,9 +200,9 @@ export function buildToolSpecs(deps: ToolDeps = LIVE_DEPS): ToolSpec[] {
     config: {
       title: coverageTitle,
       description:
-        "Use this to see which countries and kinds of price the tools cover. It returns a short overview: for each tool the countries it answers for, " +
-        "how many official sources stand behind it and how often they update. Give category and/or country to get the full detail of the matching " +
-        `sources instead (publisher, licence, attribution line, limits, example requests). Every source at once, as JSON: ${SITE_URL}/api/v1/coverage`,
+        "Which countries and kinds of price the tools cover, with the per-source detail. With no arguments: an overview of each tool's countries, the number of official sources behind it and how often they update. " +
+        "With category and/or country: the matching sources in full (publisher, licence, attribution line, freshness, limits, example requests). " +
+        `Every source at once, as JSON: ${SITE_URL}/api/v1/coverage`,
       inputSchema: z.object({
         category: z
           .string()
@@ -263,6 +263,15 @@ export function registerTools(server: { registerTool: (...a: any[]) => unknown }
   }
 }
 
+/** Cache hint for the results a client may keep (protocol revision 2026-07-28, SEP-2549: ttlMs and cacheScope). The tool list changes only
+ *  with a deployment (and when the price library first holds enough days for a history tool), so a client may keep it for one day.
+ *  Public: the list is the same for every caller. The SDK sends these fields to 2026-07-28 clients only; older clients never see them. */
+export const TOOL_LIST_CACHE_MS = 24 * 60 * 60 * 1000;
+export const TOOL_LIST_CACHE_HINTS = {
+  "tools/list": { ttlMs: TOOL_LIST_CACHE_MS, cacheScope: "public" },
+  "server/discover": { ttlMs: TOOL_LIST_CACHE_MS, cacheScope: "public" },
+} as const;
+
 /** The web-standard request handler for /api/mcp (stateless Streamable HTTP).
  *
  *  capabilities.tools.listChanged is false on purpose. The SDK otherwise advertises true for any server with tools, and a client of
@@ -280,6 +289,7 @@ export function createProofPriceMcpHandler(deps: ToolDeps = LIVE_DEPS) {
       serverInfo: { name: "proofprice", version: SERVICE_VERSION },
       instructions: MCP_INSTRUCTIONS,
       capabilities: { tools: { listChanged: false } },
+      cacheHints: TOOL_LIST_CACHE_HINTS,
       onEvent: logMcpEvent,
     },
   );

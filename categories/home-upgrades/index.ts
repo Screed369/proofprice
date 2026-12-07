@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const MEASURE_ALIASES: Record<string, string> = {
   heat_pump: "heat_pump", "heat pump": "heat_pump", heatpump: "heat_pump", "heat pumps": "heat_pump", ashp: "heat_pump", "air source heat pump": "heat_pump",
@@ -32,15 +32,7 @@ export default defineCategory({
   title: "Home upgrade costs (heat pumps, solar, insulation, windows)",
   noun: "Home upgrade prices",
   description: (places) =>
-    "Use this when a user asks what a home upgrade costs in " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}: a heat pump, solar panels (solar PV), loft/attic or wall insulation, or new windows. ` +
-    "Returns an official statistic: the cost that installers or owners declared when a grant or tax claim was made (a median or average the publisher states for a period), " +
-    "with the period, the publisher's own wording of what the figure includes, the official source and licence. " +
-    "These are declared installed costs at grant or claim, not receipts, not quotes and not what one home paid; price_type is official_statistic, so the range fields can be null and the sample size is given only where the publisher states it. " +
-    "Each source covers only some measures: where a measure is not published the answer says so (status no_matches) instead of guessing. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Some countries publish only a general renovation figure that is not split by type of work (the country notes say so). " +
-    "Do not use for a quote on a particular home, for installer prices or offers, for running costs or savings, or for other countries.",
+    "What home upgrades cost: heat pumps, solar panels, loft or wall insulation, new windows. " + coversLine(places) + " Returns an official statistic: the installed cost declared when a grant or tax claim was made (a median or average the publisher states for a period), with the period, what the publisher says it includes, source and licence. Declared costs at grant or claim, not receipts or quotes (price_type official_statistic): range fields can be null. A measure a source does not publish returns no_matches. Not for a quote on one home, installer offers or running costs. " + SEE_COVERAGE,
   params: {
     measure: z
       .enum([...MEASURES])

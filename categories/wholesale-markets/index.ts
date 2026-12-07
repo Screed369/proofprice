@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "wholesale-markets",
@@ -14,14 +14,7 @@ export default defineCategory({
   title: "Wholesale market prices for vegetables and fruit",
   noun: "Wholesale market prices",
   description: (places) =>
-    "Use this when a user asks what traders paid for vegetables or fruit (cabbage, tomatoes, cucumbers, onions, bananas, pineapples, guavas, melons, grapes...) at the wholesale produce markets of " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}, or what the price range at the wholesale market was this week. ` +
-    "Returns a range built from the market's own daily trading records (median, 10th to 90th percentile, lowest and highest, number of records) for the newest few days, per kilogram, " +
-    "with the volume traded, the markets included and the official source and licence. " +
-    "A record is the average price of one variety at one market on one day. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "These are wholesale prices between traders, not what a shopper pays and not what a farmer receives. " +
-    "Do not use for supermarket or shop prices, for the price one farm received, for flowers, meat or fish, for futures prices, or for other countries.",
+    "What traders paid for vegetables and fruit at wholesale produce markets, per kilogram, over the newest few days. " + coversLine(places) + " Returns a range built from the market's own daily trading records (median, 10th-90th percentile, lowest, highest, number of records), the volume traded, the markets included, source and licence. A record is the average price of one variety at one market on one day. Wholesale prices between traders: not what a shopper pays or a farmer receives. Not for shop prices, flowers, meat, fish or futures. " + SEE_COVERAGE,
   params: {
     product: z
       .string()

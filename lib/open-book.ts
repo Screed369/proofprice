@@ -78,6 +78,7 @@ export const PUBLIC_PATHS = [
   "/llms-full.txt",
   "/openapi.json",
   "/api/v1/coverage",
+  "/api/mcp/server-card",
 ];
 
 type Freq = "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
@@ -226,6 +227,7 @@ Contact: ${CONTACT}
 ## How to connect
 - MCP server (Streamable HTTP, no key, no sign-in): ${baseUrl}/api/mcp
 - MCP Server Card (draft discovery standard): ${baseUrl}/.well-known/mcp-server-card
+- MCP Server Card with a one-line summary of every tool, endpoint, auth, links and support (JSON): ${baseUrl}/api/mcp/server-card
 - A2A Agent Card (agent discovery; points at the MCP and REST endpoints, ProofPrice does not run A2A messaging): ${baseUrl}/.well-known/agent-card.json
 - REST (GET, JSON, CORS open): ${baseUrl}/api/v1/<category>
 - Add-to-client instructions for Claude, ChatGPT, Grok and Grok Bot, Cursor, VS Code, Windsurf, Claude Code, the xAI API and agent frameworks: ${baseUrl}/connect

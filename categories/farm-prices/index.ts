@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "farm-prices",
@@ -13,14 +13,7 @@ export default defineCategory({
   title: "Farm and wholesale food prices",
   noun: "Farm and wholesale food prices",
   description: (places) =>
-    "Use this when a user asks what farmers or wholesalers get for a food commodity (wheat, barley, maize, beef, pigs, lamb, chicken, eggs, milk, butter and other dairy products, olive oil, " +
-    `fruit and vegetables) in ${joinOr(places.map((p) => p.place))}, how that price compares with last week, last month or a year ago, or how high it is against the last 12 months. ` +
-    "Returns the latest official price for the country and product, per tonne or per 100 kg and per kg, for the week (milk: month) it applies to, the stage of the supply chain it is quoted at (farm gate, ex-silo, carcass, ex-packaging station), " +
-    "the change from the previous period and from a year earlier, the last 12 months, the other series the portal holds, and the official source and licence. " +
-    "This is a published price (price_type official_statistic), not a range built from trades, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Always read the period in the answer: an old quote is flagged and given lower confidence. " +
-    "Do not use for supermarket or shop prices, for the price of a particular farm, field, animal or meal, for farmland, for fuel or energy, for futures or stock-market prices, or for other countries.",
+    "Farm-gate and wholesale prices of food commodities (cereals, meat, eggs, milk, dairy, olive oil, fruit and vegetables). " + coversLine(places) + " Returns the latest official price per tonne or 100 kg and per kg, the week or month it applies to, the supply-chain stage quoted, the change on the previous period and a year earlier, the last 12 months, source and licence. A published price (price_type official_statistic): range fields are null and there is no sample size; old quotes are flagged. Not for shop prices, one farm, farmland, fuel or futures. " + SEE_COVERAGE,
   params: {
     product: z
       .string()

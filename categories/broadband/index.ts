@@ -1,7 +1,7 @@
 // Tool: mobile and fixed broadband prices (posted offers, published as official statistics). Sources plug in by declaring category "broadband".
 import { z } from "zod";
 import { defineCategory } from "../../lib/plugin";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "broadband",
@@ -11,12 +11,7 @@ export default defineCategory({
   title: "Mobile and broadband prices",
   noun: "Mobile and broadband prices",
   description: (places) =>
-    "Use this when a user asks what home internet (fixed broadband at a given speed, with or without phone and TV) or a mobile data plan costs per month in " +
-    `${joinOr(places.map((p) => p.place))}, or how that compares between countries. ` +
-    "Returns the official figure for a standard offer in the latest year published, the previous year and the change, and the same country's other offers, with the official source and licence. " +
-    "It is the cheapest posted offer of the largest operators, not what customers actually paid, and not a range built from sales: the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for a quote from one provider, for business lines, or for countries that are not listed.",
+    "Monthly prices of home internet (fixed broadband by speed, with or without phone and TV) and mobile data plans. " + coversLine(places) + " Returns the official figure for a standard offer in the latest year, the previous year and the change, and the country's other offers, with source and licence. Posted offers of the largest operators, not prices customers actually paid: range fields are null and there is no sample size. Not for one provider's quote or business lines. " + SEE_COVERAGE,
   params: {
     offer: z
       .string()

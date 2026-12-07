@@ -1,7 +1,7 @@
 // Tool: home sale prices actually paid. Sources plug in by declaring category "home-sales".
 import { z } from "zod";
 import { defineCategory } from "../../lib/plugin";
-import { joinOr } from "../../lib/text";
+import { joinOr, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "home-sales",
@@ -11,10 +11,7 @@ export default defineCategory({
   title: "Home sale prices actually paid",
   noun: "Home sales",
   description: (places) =>
-    "Use this when a user asks what homes actually sold for in a town or area, what a fair price for a home is, or how much property costs there, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. Returns the median sale price, a typical range (10th–90th percentile), ` +
-    "the number of sales, the period covered, a confidence label, and the official source and licence, from government sale records. " +
-    "Do not use for rents, asking prices, commercial property, or other countries.",
+    "Prices people actually paid for homes in a town or area, from government sale records. " + coversLine(places) + " Returns the median sale price, a typical range (10th-90th percentile), the number of sales, the period, a confidence label, source and licence. Where a country publishes only an official index or average, the answer says so. Not for rents, asking prices or commercial property. " + SEE_COVERAGE,
   params: {
     town: z.string().min(2).optional().describe("Town or city."),
     postcode: z.string().optional().describe("Postcode, for a precise area."),
@@ -25,10 +22,10 @@ export default defineCategory({
     tool: "pricepaid_home_sales_history",
     title: "Home sale price history",
     description:
-      "Use this when a user asks how home sale prices have changed over time in a place, or whether homes are getting more or less expensive. " +
-      "Returns the median and typical range (10th-90th percentile) of prices actually paid, with the change over the period: monthly figures over many years (pass months, up to 360) " +
-      "where a source has loaded long history, otherwise recent daily snapshots (pass days). Aggregates of official sale records only. " +
-      "Do not use for the current price, rents or asking prices.",
+      "How prices people actually paid for homes changed over time in a place. " +
+      "Returns the median and typical range (10th-90th percentile) of prices paid and the change over the period: monthly figures over many years (months up to 360) " +
+      "where a source has loaded long history, otherwise recent daily snapshots (days). Aggregates of official sale records only. " +
+      "Not for the current price, rents or asking prices.",
     minDays: 7,
     // items: "<type>:<N>m" (rolling N months), "<type>/month" (monthly), or "<type>:total:<N>m" (Taiwan: total price, rolling N months)
     itemLabel: (item) => {

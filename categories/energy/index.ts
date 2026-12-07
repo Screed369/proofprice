@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 import { BUSINESS_COUNTRIES, normaliseSector } from "./business";
 
 /** Business sources end their placeName with this, so the tool description can list household and business places apart. */
@@ -32,21 +32,14 @@ export default defineCategory({
     const household = places.filter((p) => !BUSINESS_PLACE.test(p.place));
     const business = places.filter((p) => BUSINESS_PLACE.test(p.place));
     return (
-      "Use this when a user asks what households pay for electricity or natural gas per kWh in " +
-      `${joinOr(household.map((p) => p.place))}, how that compares with another country, or how it changed since the previous period. ` +
-      "Returns the official average price per kWh for a standard household consumption band, for the latest period published, " +
-      "with the same band excluding VAT and excluding all taxes, every band, the previous period and the change, and the official source and licence. " +
-      "This is a published average (price_type official_statistic), not a range built from sales, so the range fields are null and there is no sample size. " +
-      `How fresh: ${freshnessList(household)}. ` +
-      (business.length
-        ? "BUSINESS prices: set sector=business to get what businesses (non-household consumers: shops, offices, factories) pay instead, " +
-          `for ${joinOr(business.map((p) => p.place))}. ` +
-          "The answer is the official average price paid by businesses in an annual-consumption band (consumption_band; the country notes list the bands), " +
-          "excluding VAT unless taxes says otherwise, with the other bands, the previous period and the change. It is an official average, not a quote or a tariff, and " +
-          `sector=business needs a country that has business figures. Business freshness: ${freshnessList(business)}. `
-        : "") +
-      "Where a country offers it, supplier_offers=true returns the median of the supplier offers posted on the regulator's comparison tool (posted offers, not paid prices; the country notes say where). " +
-      "Do not use for one supplier's quote for a particular home or company, for wholesale exchange prices, for petrol and diesel, or for other countries."
+      "What households pay for electricity or natural gas per kWh, and what businesses pay (sector=business). " +
+      coversLine(household, "Household countries") +
+      (business.length ? " " + coversLine(business, "Business countries") : "") +
+      " Returns the official average price per kWh for a standard consumption band, the same band excluding VAT and all taxes, other bands, the previous period and the change, source and licence. " +
+      "Published averages (price_type official_statistic): range fields are null and there is no sample size. " +
+      "Where offered, supplier_offers=true returns the median of offers posted on a regulator's comparison tool (posted offers, not paid prices). " +
+      "Not for one supplier's quote, wholesale exchange prices or fuel. " +
+      SEE_COVERAGE
     );
   },
   params: {
@@ -55,7 +48,7 @@ export default defineCategory({
       .optional()
       .describe(
         "Whose price: 'household' (default: what homes pay) or 'business' (non-household consumers: what companies, shops, offices and factories pay; official average by annual-consumption band). " +
-          "Leave out for household. Use 'business' whenever the user asks about commercial, industrial, SME, company or non-domestic electricity or gas prices. " +
+          "Leave out for household. 'business' covers commercial, industrial, SME, company and non-domestic prices. " +
           "Business figures exist only for the countries listed with 'business' below; for business the default taxes level is 'excl_vat' (businesses reclaim VAT).",
       ),
     energy: z.enum(["electricity", "gas"]).describe("electricity or gas (natural gas)."),

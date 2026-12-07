@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { defineCategory, num, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "contracts",
@@ -13,15 +13,7 @@ export default defineCategory({
   title: "Government contract prices (what public buyers paid)",
   noun: "Government contract prices",
   description: (places) =>
-    "Use this when a user asks what governments, councils, hospitals or other public buyers actually paid for something " +
-    "(laptops, school meals, road resurfacing, office cleaning, electricity, ambulances, waste collection and similar purchases) " +
-    `in ${joinOr(places.map((p) => p.place))}. Returns, from official contract award notices, the median awarded value per contract, ` +
-    "a typical range (10th–90th percentile), the number of awards, the period covered, a confidence label, and the official source and licence. " +
-    "Important: the figures are TOTAL values per contract (lot), not unit prices, unless the answer states a unit price (only when the notices give a quantity and unit). " +
-    "Nothing is returned for fewer than 5 awards, and individual suppliers are never named. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for what consumers or private companies pay, for tenders that are still open (those carry estimates, not prices paid), " +
-    "for the contracts of one named supplier, for asking prices, or for other countries.",
+    "Prices governments, councils, hospitals and other public buyers actually paid for goods and services, from official contract award notices (laptops, school meals, road resurfacing, cleaning, electricity and similar). " + coversLine(places) + " Returns the median awarded value per contract, a typical range (10th-90th percentile), the number of awards, the period, a confidence label, source and licence. Figures are TOTAL values per contract (lot), not unit prices, unless the answer states a unit price. Nothing is returned for fewer than 5 awards and suppliers are never named. Not for consumer or private-company prices, open tenders (estimates, not prices paid) or one named supplier. " + SEE_COVERAGE,
   params: {
     what: z
       .string()

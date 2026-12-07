@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "wholesale-fresh-food",
@@ -14,13 +14,7 @@ export default defineCategory({
   title: "Wholesale prices of live animals, fish, eggs and fresh food",
   noun: "Wholesale fresh food prices",
   description: (places) =>
-    "Use this when a user asks what the wholesale price of live pigs, cattle or chickens, fish, eggs or other fresh food is today in " +
-    `${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}, or how it moved on the previous day. ` +
-    "Returns the newest daily average reference wholesale price that the government publishes for the food type, per kilogram or per egg, " +
-    "with the day it applies to, the change on the previous published day, the recent days, the official source and licence. " +
-    "This is a posted reference price reported by wholesalers (price_type posted_price), not a paid price and not a range built from sales, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for supermarket or shop prices, for the price one farm received, for restaurant prices, for futures prices, or for other countries.",
+    "Wholesale reference prices of live animals, fish, eggs and other fresh food, per kilogram or per egg. " + coversLine(places) + " Returns the newest daily or weekly average reference price the government publishes, the day it applies to, the change on the previous published day, the recent days, source and licence. Posted reference prices reported by wholesalers (price_type posted_price): not paid prices; range fields are null and there is no sample size. Not for shop prices, the price one farm received, restaurant prices or futures. " + SEE_COVERAGE,
   params: {
     product: z
       .string()

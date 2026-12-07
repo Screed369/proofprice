@@ -30,3 +30,14 @@ export function freshnessList(places: { place: string; freshness: string }[]): s
   if (groups.size <= 1) return [...groups.keys()][0] ?? "";
   return [...groups.entries()].map(([note, where]) => `${joinAnd(where)}: ${note}`).join("; ");
 }
+
+/** The closing sentence of every category tool description: the per-source detail lives in the coverage tool, not in each tool. */
+export const SEE_COVERAGE = "Freshness and limits for each source: pricepaid_coverage.";
+
+/** "Countries: IE, GB, FR." for a short list; a count for a long one (the country parameter's enum already lists every code).
+ *  Tool descriptions are written with this instead of naming every place and note, so a tool stays small and cannot go stale. */
+export function coversLine(places: { code?: string }[], label = "Countries"): string {
+  const codes = [...new Set(places.flatMap((p) => (p.code ?? "").split(",").map((c) => c.trim()).filter(Boolean)))];
+  if (!codes.length) return "";
+  return codes.length <= 24 ? `${label}: ${codes.join(", ")}.` : `${codes.length} ${label.toLowerCase()} (the country parameter lists them).`;
+}

@@ -2,7 +2,7 @@
 // The tool name pricepaid_airfare_prices is public: never rename it.
 import { z } from "zod";
 import { defineCategory } from "../../lib/plugin";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "flights",
@@ -12,13 +12,7 @@ export default defineCategory({
   title: "Airfares paid",
   noun: "Airfares paid",
   description: (places) =>
-    "Use this when a user asks what people actually pay for a flight between two cities or airports (for example JFK to LAX, or Chicago to Miami), " +
-    `or what the average airfare out of a city is, in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the official average fare per passenger each way, in the currency the answer states, for the latest quarter published, with (where the source publishes them) the passengers per day behind it, " +
-    "the share of the largest carrier, the change on a year earlier and the last few quarters, plus the official source and licence. " +
-    "This is a published quarterly average of fares paid (price_type official_statistic), not a range built from tickets, so the range fields are null and there is no sample size; " +
-    `how fresh: ${freshnessList(places)}. ` +
-    "Do not use for today's fare, a specific date, airline or cabin, a booking or price alert, international flights, routes outside the places named above, hotels, or other countries.",
+    "Average airfares people paid between two cities or airports, and the average fare out of a city. " + coversLine(places) + " Returns the official average fare per passenger each way for the latest period, passengers per day and largest-carrier share where published, the change on a year earlier, the last few quarters, source and licence. A published average of fares paid (price_type official_statistic): range fields are null and there is no sample size. Not for today's fare, a date, airline or cabin, bookings, price alerts, hotels or routes outside the covered countries. " + SEE_COVERAGE,
   params: {
     from: z.string().min(2).describe("Where the flight starts: an airport code (JFK, LAX) or a city (Chicago, 'Portland, OR'). Required."),
     to: z.string().min(2).optional().describe("Where it ends: an airport code or a city. Leave out to get the average fare over the busiest routes out of the 'from' city."),

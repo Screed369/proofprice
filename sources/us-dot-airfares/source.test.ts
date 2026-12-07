@@ -53,8 +53,8 @@ test("us-dot-airfares: registered for flights / US with the three working exampl
   assert.equal(first[0].path, "/api/v1/airfares?country=US&from=JFK&to=LAX");
   assert.equal(first[0].smoke, true);
   const description = toolDescription(cat);
-  assert.match(description, /^Use this when/);
-  assert.match(description, /Do not use/);
+  assert.match(description, /^Average airfares people paid/);
+  assert.match(description, /Not for/);
 });
 
 test("us-dot-airfares: airport and market tables agree with each other", () => {

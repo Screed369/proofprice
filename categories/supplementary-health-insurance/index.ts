@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str, num } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 const CONTRACT: Record<string, string> = {
   individual: "individual", individuals: "individual", personal: "individual", single: "individual", private: "individual",
@@ -20,12 +20,7 @@ export default defineCategory({
   title: "Supplementary health insurance premiums (published averages)",
   noun: "Supplementary health insurance premiums",
   description: (places) =>
-    "Use this when a user asks what supplementary (top-up, complementary) health insurance costs per month on average, for a reference person such as someone aged 60, a single adult or a couple with children, " +
-    `in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}. ` +
-    "Returns the average monthly premium that the official survey of insurers publishes for that profile and contract type, the survey year, a confidence label, and the official source and licence. " +
-    "These are survey averages across insurers (no record count is published), not a personal quote, not a price list and not an amount one person paid. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for compulsory basic health cover, for a personal quote, or for countries that are not listed.",
+    "Average monthly premiums of supplementary (top-up, complementary) health insurance for a reference person, such as someone aged 60, a single adult or a couple with children. " + coversLine(places) + " Returns the average premium the official survey of insurers publishes for that profile and contract type, the survey year, a confidence label, source and licence. Survey averages (no record count is published): not a personal quote, a price list or an amount one person paid. Not for compulsory basic cover. " + SEE_COVERAGE,
   params: {
     profile: z.string().min(2).optional().describe("Reference person, see the country notes, e.g. 'age 60', 'single', 'couple', 'couple 2 children', 'lowest income'. Default: single (the survey's reference insured)."),
     contract: z.enum(["individual", "group"]).optional().describe("individual = bought by the person (default); group = employer-arranged cover."),

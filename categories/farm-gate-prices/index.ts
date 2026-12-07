@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { defineCategory, str } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "farm-gate-prices",
@@ -14,13 +14,7 @@ export default defineCategory({
   title: "Farm-gate prices received by farmers (monthly)",
   noun: "Farm-gate prices",
   description: (places) =>
-    "Use this when a user asks what farmers received, per month, for a crop or animal product (wheat, barley, oats, canola, soybeans, corn, potatoes, cattle, hogs, lambs, chickens, turkeys, milk, eggs) " +
-    `in a region of ${joinOr(places.map((p) => p.place))}, or how that price compares with the month before or a year earlier. ` +
-    "Returns the newest monthly price the statistics office publishes for the product and region, in the unit the office uses (per tonne, per hundredweight, per dozen, per kilolitre), " +
-    "the month it applies to, the change on the previous month and a year earlier, the last 12 months, the same product in other regions, and the official source and licence. " +
-    "This is a published monthly average price received by farmers (price_type official_statistic), not a range built from sales, so the range fields are null and there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Always read the month in the answer. Do not use for supermarket or shop prices, for wholesale market quotes, for the price of a particular farm, field or animal, for farmland, for fuel or energy, for futures prices, or for EU member states.",
+    "Monthly prices farmers received for crops and animal products (wheat, barley, canola, corn, potatoes, cattle, hogs, milk, eggs) by region. " + coversLine(places) + " Returns the newest monthly price in the statistics office's own unit, its month, the change on the previous month and a year earlier, the last 12 months, other regions, source and licence. A published average (price_type official_statistic): range fields are null and there is no sample size. Not for shop or wholesale-market prices, one farm, farmland, futures or EU member states. " + SEE_COVERAGE,
   params: {
     product: z
       .string()

@@ -76,10 +76,10 @@ test("us-cms-medicare: registered for medical / US with the tool, path and examp
   const smoke = exampleUrls().filter((e) => e.source === "us-cms-medicare" && e.smoke);
   assert.deepEqual(smoke.map((e) => e.path), ["/api/v1/medical?country=US&service=99213", "/api/v1/medical?country=US&service=knee+replacement&state=TX"]);
   const d = toolDescription(cat);
-  assert.match(d, /^Use this when/);
-  assert.match(d, /Do not use/);
-  assert.match(d, /NOT private-insurance negotiated prices or cash prices/);
-  assert.match(d, /Medicare/);
+  assert.doesNotMatch(d, /^Use this/);
+  assert.match(d, /Not for/);
+  assert.match(d, /not private-insurance or cash prices/);
+  assert.match(d, /public insurer/);
 });
 
 test("us-cms-medicare: the plain-words table is consistent and every code was checked against CMS", () => {

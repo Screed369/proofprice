@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { defineCategory, str, num } from "../../lib/plugin";
 import { InputError } from "../../lib/http";
-import { joinOr, freshnessList } from "../../lib/text";
+import { joinOr, freshnessList, coversLine, SEE_COVERAGE } from "../../lib/text";
 
 export default defineCategory({
   id: "border-prices",
@@ -15,13 +15,7 @@ export default defineCategory({
   title: "Border prices: customs unit values per kilogram",
   noun: "Border prices",
   description: (places) =>
-    "Use this when a user asks what traded goods are worth at the border, per kilogram, as declared to customs: for example what a country pays per kg to import wheat, diesel, cheese or timber, " +
-    `or earns per kg exporting whisky or steel, in ${joinOr(places.map((p) => `${p.place} (country ${p.code})`))}, optionally from or to one partner country. ` +
-    "Returns the customs value divided by the net weight (a value-weighted average per kg in the reporting country's currency), a range between the 10th and 90th percentile of the individual customs lines weighted by weight, " +
-    "the months it covers, the biggest partner countries and the official source and licence. " +
-    "This is a customs unit value (price_type official_statistic) built from declared trade values and weights, not a shelf price, not a wholesale quote and not a receipt, so there is no sample size. " +
-    `How fresh: ${freshnessList(places)}. ` +
-    "Do not use for what a shopper pays in a shop, for a single contract or shipment, for futures or spot quotes, for services, or for countries that are not listed.",
+    "What traded goods are worth per kilogram at the border, as declared to customs, by product and optionally by partner country. " + coversLine(places) + " Returns the value-weighted average per kg in the reporting country's currency, a 10th-90th percentile range of customs lines, the months covered, the biggest partners, source and licence. A customs unit value (price_type official_statistic) built from declared trade values and weights: no sample size. Not for shelf prices, wholesale quotes, receipts, futures, spot quotes or services. " + SEE_COVERAGE,
   params: {
     product: z
       .string()

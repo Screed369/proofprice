@@ -47,7 +47,7 @@ test("openapi and llms.txt list the energy endpoint with its parameters and exam
   const energy = spec.paths["/api/v1/energy"].get;
   assert.equal(energy.operationId, "energyPrices");
   assert.match(energy.summary, /Household electricity and gas prices/);
-  assert.match(energy.description, /^Use this when/);
+  assert.match(energy.description, /^What households pay for electricity or natural gas per kWh/);
   const params = energy.parameters;
   const country = params.find((p: any) => p.name === "country");
   assert.ok(country.schema.enum.length >= 29); // EU27 + NO + IS, plus other sources (e.g. US EIA)
