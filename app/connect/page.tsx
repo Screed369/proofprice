@@ -1,5 +1,5 @@
 import { CHECK_REST, CHECK_TOOL } from "../../lib/check";
-import { CONTACT, MCP_URL, SITE_URL, connectGuides } from "../../lib/open-book";
+import { CONTACT, MCP_LITE_URL, MCP_URL, SITE_URL, connectGuides } from "../../lib/open-book";
 import { CATEGORIES } from "../../lib/registry";
 import { pageMetadata } from "../../lib/site/meta";
 import { joinAnd } from "../../lib/text";
@@ -23,6 +23,10 @@ export default function Connect() {
       </pre>
       <p>
         Transport: Streamable HTTP. Tools: {joinAnd([...CATEGORIES.map((c) => c.title.toLowerCase()), "check a price before you pay", "a coverage check"])}.
+      </p>
+      <p>
+        Too many tools for your client? The same server with five tools (check a price, home sales, rents, fuel now and coverage) is at{" "}
+        <code>{MCP_LITE_URL}</code>. Same answers, same proofs.
       </p>
       <section id="check-a-price">
         <h2>Check a price before you pay</h2>

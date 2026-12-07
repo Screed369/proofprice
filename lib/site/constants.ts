@@ -3,6 +3,8 @@
 /** The canonical public address. Used where the page cannot know the request host (robots, sitemap, JSON-LD, setup guides). */
 export const SITE_URL = "https://proofprice.com";
 export const MCP_URL = `${SITE_URL}/api/mcp`;
+/** The short tool list for clients that choose better from fewer tools: five existing tools, same answers and proofs (lib/mcp-tools.ts, LITE_TOOLS). */
+export const MCP_LITE_URL = `${SITE_URL}/api/mcp/lite`;
 export const CONTACT = "hello@proofprice.com";
 export const SITE_NAME = "ProofPrice";
 /** The service version: OpenAPI info.version, MCP serverInfo.version and server.json all read it from here. */

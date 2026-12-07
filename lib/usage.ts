@@ -69,6 +69,59 @@ export interface UsageEvent {
   own?: boolean;
   /** The request's visitor digest (visitorOf). Omitted: taken from the MCP request context, if any. null: no session. */
   visitor?: Visitor | null;
+  /** Which address took the call: "mcp", "lite" or "rest". Omitted: the MCP request context's address, else "rest". */
+  address?: string;
+}
+
+// ---------- the real-demand meter: which outside apps use which address and which options ----------
+
+/** The addresses a question can come in on. */
+export const USAGE_ADDRESSES = ["mcp", "lite", "rest"] as const;
+export type UsageAddress = (typeof USAGE_ADDRESSES)[number];
+export function usageAddress(v: unknown): UsageAddress {
+  const s = String(v ?? "").toLowerCase().trim();
+  return (USAGE_ADDRESSES as readonly string[]).includes(s) ? (s as UsageAddress) : "rest";
+}
+
+/** What a demand row counts (tool = "demand:<kind>"): calls that used an option, checks of a proof, page views by referrer. Never questions. */
+export const DEMAND_KINDS = ["guard", "basket", "question", "proof_verify_api", "proof_page", "referrer", "app"] as const;
+export type DemandKind = (typeof DEMAND_KINDS)[number];
+export const DEMAND_PREFIX = "demand:";
+export function isDemandTool(tool: unknown): boolean {
+  return String(tool ?? "").startsWith(DEMAND_PREFIX);
+}
+
+/** Which price-check options a call used (pure; the arguments are only looked at, never kept). */
+export function checkDemandKinds(args: Record<string, unknown>): DemandKind[] {
+  const out: DemandKind[] = [];
+  const g = args.guard;
+  if (g === true || g === 1 || /^(true|1|yes|ceiling)$/i.test(String(g ?? "").trim())) out.push("guard");
+  if (Array.isArray(args.items) || (typeof args.items === "string" && args.items.trim() !== "")) out.push("basket");
+  if (typeof args.question === "string" && args.question.trim() !== "") out.push("question");
+  return out;
+}
+
+/** A referrer reduced to its host name (lower case, letters, digits, dots and hyphens), or "" for none, ours, or anything odd. The path,
+ *  query and everything else in the header are dropped. A bare IP address is never kept. */
+export function referrerHost(raw: unknown): string {
+  try {
+    const u = new URL(String(raw ?? "").trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    const h = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (!/^[a-z0-9]([a-z0-9.-]{0,58}[a-z0-9])?$/.test(h) || /^\d+(\.\d+){3}$/.test(h)) return "";
+    return h === "proofprice.com" || h.endsWith(".proofprice.com") || h === "localhost" ? "" : h;
+  } catch {
+    return "";
+  }
+}
+
+/** An outside app is a named app that is not ours: not one of our own checks, not proofprice-*, not a smoke test, monitor or librarian,
+ *  not a directory probe and not a crawler. */
+export const INTERNAL_CLIENT_PATTERN = /^proofprice|smoke|monitor|librarian/;
+export function isOutsideApp(name: unknown): boolean {
+  const n = String(name ?? "").toLowerCase().trim();
+  if (!n) return false;
+  return !isOwnClient(n) && !INTERNAL_CLIENT_PATTERN.test(n) && !isDirectoryCheck(n) && !isCrawlerClient(n);
 }
 
 // ---------- our own checks are not customers ----------
@@ -203,6 +256,8 @@ export interface UsageContext {
   visitor?: Visitor | null;
   /** The app name, if this request carried one (initialize, or clientInfo in _meta). */
   client?: string;
+  /** The MCP address that took this request: "mcp" or "lite". */
+  address?: UsageAddress;
 }
 const ownStore = new AsyncLocalStorage<UsageContext>();
 export function runWithOwnFlag<T>(fn: (flag: UsageContext) => T): T {
@@ -235,6 +290,8 @@ export interface SessionRecord {
   hs: number;
   /** questions per tool */
   tools: Record<string, number>;
+  /** questions per address (mcp, lite, rest). Absent on sessions recorded before the lite address existed. */
+  addr?: Record<string, number>;
 }
 
 export interface UsageFile {
@@ -262,6 +319,8 @@ export interface DaySessions {
   questions_per_session: Record<SessionBucket, number>;
   /** distinct sessions per tool */
   by_tool: Record<string, number>;
+  /** distinct real-app sessions (named or unnamed, not directory checks or crawlers) per address that took a question. Absent before the lite address existed. */
+  by_address?: Record<string, number>;
 }
 
 export interface DailySummary {
@@ -456,6 +515,7 @@ interface PendingSession {
   q: number;
   hs: number;
   tools: Record<string, number>;
+  addr: Record<string, number>;
 }
 
 const pending = new Map<string, UsageRow>();
@@ -499,7 +559,7 @@ export function recordUsage(ev: UsageEvent, now: Date = new Date(), env: Env = p
       if (!day) pendingSessions.set(row.day, (day = new Map()));
       let s = day.get(visitor.pre);
       if (!s && pendingSessionCount < MAX_PENDING_SESSIONS) {
-        day.set(visitor.pre, (s = { probe: false, crawler: false, client: "", q: 0, hs: 0, tools: {} }));
+        day.set(visitor.pre, (s = { probe: false, crawler: false, client: "", q: 0, hs: 0, tools: {}, addr: {} }));
         pendingSessionCount++;
       }
       if (s) {
@@ -514,9 +574,44 @@ export function recordUsage(ev: UsageEvent, now: Date = new Date(), env: Env = p
         else {
           s.q++;
           s.tools[row.tool] = (s.tools[row.tool] ?? 0) + 1;
+          const a = usageAddress(ev.address ?? ctx?.address);
+          s.addr[a] = (s.addr[a] ?? 0) + 1;
         }
       }
     }
+    // an app that names itself in the request itself (the stateless protocol has no initialize) is still a named app: one count per day,
+    // app and address, apart from the question rows
+    if (!isHandshake(row.tool) && !visitor?.crawler && ctx?.client) recordDemand("app", { address: ev.address }, now, env);
+    if (now.getTime() - lastFlush >= FLUSH_MS) void flushUsage(now, env);
+  } catch {
+    /* counting must never break an answer */
+  }
+}
+
+/** Tally one use of an option or a proof check, for the real-demand meter (GET /api/v1/usage, real_demand). One more count on a daily
+ *  row named demand:<kind>; the key is the address (guard, basket, question) or the referrer's host name (referrer); the client is the
+ *  app name if the caller sent one. It is not a question and starts no session. Our own checks, directory probes, crawlers and
+ *  internal apps are not counted. Nothing about the caller is kept. */
+export function recordDemand(
+  kind: DemandKind,
+  ev: { address?: string; key?: string; client?: unknown; own?: boolean; visitor?: Visitor | null } = {},
+  now: Date = new Date(),
+  env: Env = process.env,
+): void {
+  if (!usageEnabled(env)) return;
+  const ctx = ownStore.getStore();
+  if (ev.own || ctx?.own) return;
+  try {
+    const visitor = ev.visitor !== undefined ? ev.visitor : ctx?.visitor;
+    if (visitor?.crawler || visitor?.probe) return;
+    const client = usageClient(ev.client ?? ctx?.client);
+    if (client && !isOutsideApp(client)) return;
+    const key = kind === "referrer" ? clean(ev.key).slice(0, KEY_MAX) : usageAddress(ev.key ?? ev.address ?? ctx?.address);
+    const row: UsageRow = { day: dayOf(now), tool: `${DEMAND_PREFIX}${kind}`, country: "", key, status: "ok", client, count: 1 };
+    const id = JSON.stringify([row.day, row.tool, row.country, row.key, row.status, row.client]);
+    const have = pending.get(id);
+    if (have) have.count++;
+    else if (pending.size < MAX_PENDING) pending.set(id, row);
     if (now.getTime() - lastFlush >= FLUSH_MS) void flushUsage(now, env);
   } catch {
     /* counting must never break an answer */
@@ -604,7 +699,7 @@ export async function flushUsage(now: Date = new Date(), env: Env = process.env)
         if (sess && sess.size) {
           const salt = await saltFor(day, now, !isClosed(day, now));
           if (salt) {
-            sessions = [...sess].map(([pre, s]) => ({ h: saltedHash(salt, pre), g: groupOf(s.client, s.probe, s.crawler), q: s.q, hs: s.hs, tools: s.tools }));
+            sessions = [...sess].map(([pre, s]) => ({ h: saltedHash(salt, pre), g: groupOf(s.client, s.probe, s.crawler), q: s.q, hs: s.hs, tools: s.tools, addr: s.addr }));
           }
         }
         if (!rows.length && !sessions?.length) continue;
@@ -648,6 +743,7 @@ function restoreSessions(day: string, sess: Map<string, PendingSession>): void {
     cur.q += s.q;
     cur.hs += s.hs;
     for (const [t, n] of Object.entries(s.tools)) cur.tools[t] = (cur.tools[t] ?? 0) + n;
+    for (const [a, n] of Object.entries(s.addr)) cur.addr[a] = (cur.addr[a] ?? 0) + n;
   }
 }
 
@@ -673,22 +769,26 @@ export function reduceSessions(records: SessionRecord[]): DaySessions {
     if (!r || typeof r.h !== "string" || !(CLIENT_GROUPS as readonly string[]).includes(r.g)) continue;
     const cur = merged.get(r.h);
     if (!cur) {
-      merged.set(r.h, { h: r.h, g: r.g, q: r.q || 0, hs: r.hs || 0, tools: { ...(r.tools ?? {}) } });
+      merged.set(r.h, { h: r.h, g: r.g, q: r.q || 0, hs: r.hs || 0, tools: { ...(r.tools ?? {}) }, addr: { ...(r.addr ?? {}) } });
       continue;
     }
     cur.g = strongerGroup(cur.g, r.g);
     cur.q += r.q || 0;
     cur.hs += r.hs || 0;
     for (const [t, n] of Object.entries(r.tools ?? {})) cur.tools[t] = (cur.tools[t] ?? 0) + n;
+    cur.addr = cur.addr ?? {};
+    for (const [a, n] of Object.entries(r.addr ?? {})) cur.addr[a] = (cur.addr[a] ?? 0) + n;
   }
   const out: DaySessions = {
     total: 0,
     by_group: { directory_checks: emptyGroup(), crawlers: emptyGroup(), named_apps: emptyGroup(), unnamed: emptyGroup() },
     questions_per_session: { "0": 0, "1": 0, "2-5": 0, "6-20": 0, "21+": 0 },
     by_tool: {},
+    by_address: {},
   };
   for (const s of merged.values()) {
     out.total++;
+    if (s.g === "named_apps" || s.g === "unnamed") for (const [a, n] of Object.entries(s.addr ?? {})) if (n > 0) out.by_address![a] = (out.by_address![a] ?? 0) + 1;
     const g = out.by_group[s.g];
     g.sessions++;
     g.questions += s.q;
@@ -867,6 +967,8 @@ export interface UsageReport {
   top_unanswered?: { tool: string; country: string; key: string; status: string; questions: number }[];
   /** Real questions that were refused as a wrong request (status bad_request), most frequent first: shows which callers send wrong parameters, apart from places with no data. */
   top_bad_requests?: { tool: string; country: string; key: string; status: string; questions: number }[];
+  /** Outside demand for the last 7 and 30 days: named apps, sessions per address, option calls, proof checks, referrers. */
+  real_demand?: RealDemand;
   fields?: Record<string, string>;
   note: string;
 }
@@ -892,6 +994,7 @@ export const FIELD_NOTES: Record<string, string> = {
   total_questions: "Old total: every recorded row, handshakes included. Use real_questions.",
   outside_questions: "Old total without our own checks, handshakes included. Use real_questions.",
   sessions: "Distinct anonymous visitors per day, summed over the period (visitor-days). Recorded from 21 Oct 2026.",
+  real_demand: "Outside use over the last 7 and 30 days: distinct named apps, sessions per address (/api/mcp, /api/mcp/lite, REST), price checks with guard=true, baskets, plain-sentence questions, proof checks and top referrer host names. Our own callers, probes and crawlers are left out.",
 };
 
 const top = <T extends { questions: number }>(a: T[], n: number) => a.sort((x, y) => y.questions - x.questions).slice(0, n);
@@ -904,6 +1007,83 @@ const totalsOf = (s: DaySessions): SessionTotals => ({
   named_apps: s.by_group.named_apps.sessions,
   unnamed: s.by_group.unnamed.sessions,
 });
+
+// ---------- real demand: who outside uses it, through which address, with which options ----------
+
+export interface DemandWindow {
+  from: string;
+  to: string;
+  /** Distinct app names (clientInfo.name) that connected or asked, leaving out our own callers, directory probes and crawlers. */
+  named_apps: number;
+  /** The app names behind named_apps, most active first (at most 20). */
+  named_app_names: string[];
+  /** Distinct sessions (visitor-days of real apps) that asked at least one question, per address. */
+  sessions_by_address: Record<UsageAddress, number>;
+  /** Calls that used the option. */
+  check_price_guard_calls: number;
+  basket_calls: number;
+  question_calls: number;
+  /** Checks of a Signed Price Proof: through the API and on the /p/<proof> page. */
+  proof_verifications: { api: number; page: number; total: number };
+  /** Host names that sent visitors to a /p/<proof> page (the only page views the meter sees), most first. */
+  top_referrers: { host: string; views: number }[];
+}
+
+export interface RealDemand {
+  last_7_days: DemandWindow;
+  last_30_days: DemandWindow;
+  note: string;
+}
+
+export const REAL_DEMAND_NOTE =
+  "Outside use only: our own checks, anything named proofprice-*, smoke tests, monitors, the librarian, directory probes and crawlers are left out. Sessions are visitor-days (see sessions). Guard, basket and question calls count calls that used that option, on any address. Page views are metered only on /p/<proof> pages, so referrers are those pages' referrers (host name only, never the address of the page). Counted from the day each meter was added; earlier days show zero.";
+
+/** The real-demand block for the last 7 and 30 days ending at `now` (pure). Rows of demand:<kind> are the option tallies; every other
+ *  row counts only for its app name. `sessions` is each day's distinct-session counts, where known. */
+export function buildRealDemand(files: { rows?: UsageRow[] }[], sessions: Record<string, DaySessions>, now: Date = new Date()): RealDemand {
+  const make = (days: number): DemandWindow => {
+    const to = dayOf(now);
+    const from = dayOf(new Date(now.getTime() - (days - 1) * 86400000));
+    const apps = new Map<string, number>();
+    const sums = { guard: 0, basket: 0, question: 0, api: 0, page: 0 };
+    const refs = new Map<string, number>();
+    for (const f of files) {
+      for (const r of f.rows ?? []) {
+        if (!r || r.day < from || r.day > to || !Number.isFinite(r.count) || r.count <= 0) continue;
+        if (isOutsideApp(r.client)) apps.set(r.client, (apps.get(r.client) ?? 0) + r.count);
+        if (!isDemandTool(r.tool)) continue;
+        // a row written by an internal app or crawler is never counted (the recorder already skips them; this also cleans older or hand-made rows)
+        if (r.client && !isOutsideApp(r.client)) continue;
+        const kind = r.tool.slice(DEMAND_PREFIX.length);
+        if (kind === "guard") sums.guard += r.count;
+        else if (kind === "basket") sums.basket += r.count;
+        else if (kind === "question") sums.question += r.count;
+        else if (kind === "proof_verify_api") sums.api += r.count;
+        else if (kind === "proof_page") sums.page += r.count;
+        else if (kind === "referrer" && r.key) refs.set(r.key, (refs.get(r.key) ?? 0) + r.count);
+      }
+    }
+    const byAddress: Record<UsageAddress, number> = { mcp: 0, lite: 0, rest: 0 };
+    for (const [day, s] of Object.entries(sessions)) {
+      if (day < from || day > to) continue;
+      for (const [a, n] of Object.entries(s.by_address ?? {})) byAddress[usageAddress(a)] += n;
+    }
+    const names = [...apps].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return {
+      from,
+      to,
+      named_apps: names.length,
+      named_app_names: names.slice(0, 20).map(([n]) => n),
+      sessions_by_address: byAddress,
+      check_price_guard_calls: sums.guard,
+      basket_calls: sums.basket,
+      question_calls: sums.question,
+      proof_verifications: { api: sums.api, page: sums.page, total: sums.api + sums.page },
+      top_referrers: [...refs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([host, views]) => ({ host, views })),
+    };
+  };
+  return { last_7_days: make(7), last_30_days: make(30), note: REAL_DEMAND_NOTE };
+}
 
 /** Totals over a set of usage files (pure). `sessions` holds each day's distinct-session counts, where known. */
 export function summariseUsage(
@@ -934,6 +1114,7 @@ export function summariseUsage(
   for (const f of files) {
     for (const r of f.rows ?? []) {
       if (!r || r.day < from || r.day > to || !Number.isFinite(r.count) || r.count <= 0) continue;
+      if (isDemandTool(r.tool)) continue; // real-demand tallies (real_demand below) are not questions and not in any other total
       total += r.count;
       const own = isOwnClient(r.client);
       const hs = isHandshake(r.tool);
@@ -996,6 +1177,7 @@ export function summariseUsage(
     all.total += s.total;
     for (const b of SESSION_BUCKETS) all.questions_per_session[b] += s.questions_per_session?.[b] ?? 0;
     for (const [t, n] of Object.entries(s.by_tool ?? {})) all.by_tool[t] = (all.by_tool[t] ?? 0) + n;
+    for (const [a, n] of Object.entries(s.by_address ?? {})) all.by_address![a] = (all.by_address![a] ?? 0) + n;
     for (const g of CLIENT_GROUPS) {
       const src = s.by_group?.[g];
       if (!src) continue;
@@ -1063,6 +1245,7 @@ export function summariseUsage(
       note: SESSIONS_NOTE,
     },
     ...(extra.coverage ? { coverage: extra.coverage } : {}),
+    real_demand: buildRealDemand(files, extra.sessions ?? {}, now),
     top_unanswered: top([...unanswered.values()], topN),
     top_bad_requests: top([...badRequests.values()], topN),
     fields: FIELD_NOTES,

@@ -3,6 +3,8 @@
 // Kept out of search indexes (each URL is one person's proof, not a page for everyone).
 import type { Metadata } from "next";
 import { Breadcrumbs } from "../../_components/Breadcrumbs";
+import { headers } from "next/headers";
+import { countProofPageView } from "../../../lib/usage-pages";
 import { JWKS_PATH, PROOF_STATEMENT, VERIFY_PATH, reasonText, verifyProof } from "../../../lib/proofs";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ const when = (sec: unknown) =>
 export default async function ProofPage({ params }: { params: Promise<{ jws: string }> }) {
   const { jws: raw } = await params;
   const jws = decodeURIComponent(raw ?? "");
+  countProofPageView(await headers()); // one count and, if the visitor came from another site, that site's host name only (lib/usage.ts)
   const v = await verifyProof(jws);
   const c: any = v.claims ?? {};
   const r: any = c.result ?? {};

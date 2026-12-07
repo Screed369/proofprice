@@ -17,7 +17,7 @@ export default function Privacy() {
     <main>
       <h1>Privacy notice</h1>
       <p>
-        <em>Version 1.1, 21 October 2026.</em>
+        <em>Version 1.2, 7 December 2026.</em>
       </p>
 
       <h2>Who we are</h2>
@@ -52,6 +52,14 @@ export default function Privacy() {
             one-way hash, mixed with a random value that is created each day. The hash is used only to count distinct visitors that day.
             Shortly after the day ends (UTC) we keep only the totals and delete the hashes and that day&apos;s random value, so the hash cannot be traced back
             to you or linked to another day.
+          </p>
+          <p>
+            To see whether outside apps really use the service, we also keep a few more daily counters, in the same anonymous way: which
+            address took a question (the main MCP address, the short MCP address or the REST API), how many price checks used an option
+            (a spending ceiling, a basket, or a question written as a sentence), how many Signed Price Proofs were checked (through the API
+            or on a proof page), and, for visits to a proof page that came from another website, the host name of that website only (for
+            example &quot;example.com&quot;, never the page address). Our own checks, known probes and web crawlers are left out. The words
+            of a sentence you send us are read to answer it and are not stored.
           </p>
           <p>
             We do not store IP addresses, user agents, the price you ask us to check, free text or anything else that identifies you. The counts are

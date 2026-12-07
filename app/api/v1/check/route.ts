@@ -3,7 +3,8 @@
 // Takes the category's own parameters plus price (required), currency, unit and includes.
 import { CATEGORIES, paramsFromQuery, runCategory } from "../../../../lib/registry";
 import { CHECK_RESERVED, CHECK_TOOL, isBasketResult, resolveCategory, runCheckOrBasket } from "../../../../lib/check";
-import { isOwnRequest, recordUsage, statusOfAnswer, statusOfError, usageKey, visitorOf, withoutOwnParam } from "../../../../lib/usage";
+import { applyQuestion, hasQuestion } from "../../../../lib/question";
+import { checkDemandKinds, isOwnRequest, recordDemand, recordUsage, statusOfAnswer, statusOfError, usageKey, visitorOf, withoutOwnParam } from "../../../../lib/usage";
 import { proofFor, proofHeaders } from "../../../../lib/proofs";
 import { gatedRest } from "../../../../lib/payments";
 import { checkSourcesFromUrl } from "../../../../lib/premium-sources";
@@ -19,7 +20,21 @@ export function GET(req: Request) {
 async function handle(req: Request) {
   try {
     const own = isOwnRequest(req); // our own checks are not counted
-    const q = withoutOwnParam(new URL(req.url).searchParams);
+    let q = withoutOwnParam(new URL(req.url).searchParams);
+    // which options the call used (guard, basket, plain-sentence question): a count only, for the real-demand meter (lib/usage.ts)
+    for (const kind of checkDemandKinds(Object.fromEntries(q.entries()))) recordDemand(kind, { address: "rest", own, visitor: own ? null : visitorOf(req) });
+    // a plain-sentence question fills the fields the query leaves out (the query's own fields win); it names what is missing if it cannot
+    let understood: ReturnType<typeof applyQuestion>["understood"] | null = null;
+    if (!q.get("items") && hasQuestion({ question: q.get("question") })) {
+      try {
+        const r = applyQuestion(Object.fromEntries(q.entries()), CATEGORIES);
+        understood = r.understood;
+        q = new URLSearchParams(Object.entries(r.args).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)]));
+      } catch (e) {
+        recordUsage({ tool: CHECK_TOOL, country: q.get("country"), key: "", status: statusOfError(e), own, visitor: own ? null : visitorOf(req) });
+        throw e;
+      }
+    }
     // a basket (items=[...] as JSON): its lines are single checks, run by lib/check.ts; the category tells the cache time only for a single check
     if (q.get("items")) return await handleBasket(q, req, own);
     const cat = resolveCategory(CATEGORIES, q.get("category"));
@@ -42,6 +57,7 @@ async function handle(req: Request) {
     const stale = result.answer.extra?.stale === true;
     const cache = stale ? Math.min(cat.cacheSeconds ?? 600, STALE_CACHE_SECONDS) : cat.cacheSeconds ?? 600;
     // Signed Price Proof (lib/proofs): only on a real verdict on an ok answer, time-boxed, never fails the check
+    if (understood) result = { ...result, extra: { understood } };
     const proof = await proofFor("check", CHECK_TOOL, cat.id, result, baseUrl(req));
     return json(result, 200, cache, { ...(stale ? { "x-proofprice-stale": `snapshot=${String(result.answer.extra?.snapshot_date ?? "")}` } : {}), ...proofHeaders(proof) });
   } catch (e) {

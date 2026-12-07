@@ -20,8 +20,8 @@ import { withDeadline } from "./http";
 import { SERVICE_VERSION, SITE_URL } from "./site/constants";
 import { historySources, checkSources } from "./premium-sources";
 import { gate, paymentHeaderFromMeta, premiumNote, readGateConfig, isAnswered, type PremiumKey } from "./payments";
-import { isOwnClient, isOwnRequest, recordUsage, runWithOwnFlag, statusOfAnswer, statusOfError, usageClient, usageEnabled, usageKey, visitorOf } from "./usage";
-import type { UsageContext } from "./usage";
+import { checkDemandKinds, isOwnClient, isOwnRequest, recordDemand, recordUsage, runWithOwnFlag, statusOfAnswer, statusOfError, usageClient, usageEnabled, usageKey, visitorOf } from "./usage";
+import type { UsageAddress, UsageContext } from "./usage";
 import { PROOF_META_KEY, proofFor } from "./proofs";
 import type { ProofKind } from "./proofs";
 
@@ -57,6 +57,20 @@ export interface ToolSpec {
 }
 
 export const COVERAGE_TOOL = "pricepaid_coverage";
+
+/** The lite address (/api/mcp/lite): only these existing tools, in this order. Agents choose the right tool less often as the list grows;
+ *  this is the short list for the questions asked most (a price check, home sales, rents, fuel now, coverage). No new tool names. */
+export const LITE_TOOLS = ["pricepaid_check_price", "pricepaid_home_sales", "pricepaid_rent_prices", "pricepaid_fuel_prices_now", COVERAGE_TOOL] as const;
+
+export interface McpHandlerOptions {
+  /** Expose only these tool names, in the order of the full list. Omitted: every tool (the main address). */
+  tools?: readonly string[];
+}
+
+/** The specs kept by an allow-list (the full list when none is given). Same specs, same handlers, same schemas. */
+export function selectTools(specs: ToolSpec[], tools?: readonly string[]): ToolSpec[] {
+  return tools ? specs.filter((s) => tools.includes(s.name)) : specs;
+}
 
 /** A tool call slower than this (milliseconds) is logged: the tool name and the time taken, nothing else. */
 export const SLOW_CALL_MS = 8_000;
@@ -185,14 +199,17 @@ export function buildToolSpecs(deps: ToolDeps = LIVE_DEPS): ToolSpec[] {
       outputSchema: slimCheckSchema,
       annotations: { title: checkTitle, ...READ_ONLY },
     },
-    call: (args) =>
-      guarded(
+    call: (args) => {
+      // which options the call used (guard, basket, plain-sentence question): a count only, for the real-demand meter
+      for (const kind of checkDemandKinds(args)) recordDemand(kind);
+      return guarded(
         CHECK_TOOL,
         limits,
         () => runCheckOrBasket(args, { categories: deps.categories, runCategory: deps.runCategory }, { baseUrl: SITE_URL }),
         { tool: CHECK_TOOL, args },
         { kind: "check", category: "" }, // a check's category is read from its own result (input.category)
-      ),
+      );
+    },
   });
   const coverageTitle = "What price data is covered";
   specs.push({
@@ -280,10 +297,10 @@ export const TOOL_LIST_CACHE_HINTS = {
  *  changes with a deployment, so it never sends one, and a function that Vercel stops after 60 s cannot hold a stream open anyway:
  *  the likely cause of the "Task timed out after 60 seconds" bursts of 15 Oct 2026, with the client reconnecting every 61 s.
  *  With nothing to subscribe to, the SDK answers such a request with an acknowledgement and an immediate, graceful close. */
-export function createProofPriceMcpHandler(deps: ToolDeps = LIVE_DEPS) {
+export function createProofPriceMcpHandler(deps: ToolDeps = LIVE_DEPS, opts: McpHandlerOptions = {}) {
   return createMcpHandler(
     (server) => {
-      registerTools(server as any, buildToolSpecs(deps));
+      registerTools(server as any, selectTools(buildToolSpecs(deps), opts.tools));
     },
     {
       serverInfo: { name: "proofprice", version: SERVICE_VERSION },
@@ -323,12 +340,13 @@ const INITIALIZE_BODY_MAX = 64 * 1024;
  *  Counting never delays a request. The body is copied (a Request body can be read only once) and the copy is read on the side,
  *  never awaited: `next` is called at once, and a slow, huge or unfinished body costs the handler nothing. A failure to read or
  *  parse the copy just means nothing is counted. */
-export function withInitializeCount(next: McpHandler, env: Record<string, string | undefined> = process.env): McpHandler {
+export function withInitializeCount(next: McpHandler, env: Record<string, string | undefined> = process.env, address: UsageAddress = "mcp"): McpHandler {
   return (req) => {
     if (req.method !== "POST" || !usageEnabled(env)) return next(req);
     // Our own checks (smoke user agent, ppcheck=1, client proofprice-smoke / proofprice-check) are not counted. The flag is set on
     // the side and read when a tool call finishes, so it never holds a request up.
     return runWithOwnFlag((flag) => {
+      flag.address = address;
       if (isOwnRequest(req)) flag.own = true;
       else flag.visitor = visitorOf(req);
       countInitialize(req, env, flag);

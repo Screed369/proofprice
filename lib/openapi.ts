@@ -232,6 +232,7 @@ export function buildOpenApi(baseUrl: string) {
       license: { name: "ProofPrice terms of use", url: `${SITE_URL}/terms` },
       "x-logo": { url: `${SITE_URL}/icon-512.png` },
       "x-mcp-server-card": `${SITE_URL}/api/mcp/server-card`,
+      "x-mcp-lite": `${SITE_URL}/api/mcp/lite`,
       version: SERVICE_VERSION,
       description:
         "What did people actually pay for X, here, recently? Returns a price range from official open data: median, 10th–90th percentile, sample size, period, confidence, source and licence. Aggregates only; never individual records. " +
@@ -298,6 +299,7 @@ ${proofsLlmsLines(baseUrl).join("\n")}
 
 ## Use it
 - MCP server (Streamable HTTP): ${baseUrl}/api/mcp — tools: ${tools}
+- MCP server, short tool list (same answers, five tools: price check, home sales, rents, fuel now, coverage): ${baseUrl}/api/mcp/lite
 - REST API description (OpenAPI 3.1): ${baseUrl}/openapi.json
 - Coverage and licences: ${baseUrl}/api/v1/coverage
 - MCP Server Card (endpoint, auth, a one-line summary of every tool, support): ${baseUrl}/api/mcp/server-card

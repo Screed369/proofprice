@@ -7,7 +7,7 @@
 // (endpoint, transport, auth, tools, links, support) are also given flat, in plain words. The older card at
 // /.well-known/mcp-server-card (lib/open-book.ts) is unchanged.
 
-import { CONTACT, MCP_URL, SITE_NAME, SITE_URL } from "./site/constants";
+import { CONTACT, MCP_LITE_URL, MCP_URL, SITE_NAME, SITE_URL } from "./site/constants";
 import { MCP_PROTOCOL_VERSIONS, MCP_REGISTRY_NAME } from "./open-book";
 
 /** The 64 px PNG in public/ (under 10 KB: the Claude directory asks for a PNG or JPEG icon below that size). */
@@ -27,7 +27,7 @@ export function firstSentence(text: string, max = 160): string {
   return s.length <= max ? s : `${s.slice(0, max - 1).replace(/[ ,;:.]+$/, "")}…`;
 }
 
-export function buildApiServerCard(version: string, tools: CardTool[]) {
+export function buildApiServerCard(version: string, tools: CardTool[], liteTools: string[] = []) {
   return {
     name: SITE_NAME,
     identifier: MCP_REGISTRY_NAME,
@@ -40,11 +40,17 @@ export function buildApiServerCard(version: string, tools: CardTool[]) {
     endpoint: MCP_URL,
     transport: "streamable-http",
     auth: "none",
-    remotes: [{ type: "streamable-http", url: MCP_URL, supportedProtocolVersions: MCP_PROTOCOL_VERSIONS, authentication: { type: "none" } }],
+    remotes: [
+      { type: "streamable-http", url: MCP_URL, supportedProtocolVersions: MCP_PROTOCOL_VERSIONS, authentication: { type: "none" } },
+      { type: "streamable-http", url: MCP_LITE_URL, supportedProtocolVersions: MCP_PROTOCOL_VERSIONS, authentication: { type: "none" }, description: "Short tool list: the same tools and answers, only the most used few." },
+    ],
+    // the same server with a short tool list (agents choose better from fewer tools): only tools of the main list, nothing new
+    lite: { endpoint: MCP_LITE_URL, transport: "streamable-http", auth: "none", tools: liteTools },
     capabilities: { tools: { listChanged: false } },
     tools: tools.map((t) => ({ name: t.name, title: t.title, summary: firstSentence(t.description) })),
     links: {
       connect: `${SITE_URL}/connect`,
+      lite: MCP_LITE_URL,
       privacy: `${SITE_URL}/privacy`,
       terms: `${SITE_URL}/terms`,
       openapi: `${SITE_URL}/openapi.json`,
