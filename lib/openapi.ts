@@ -11,6 +11,7 @@ import { joinAnd } from "./text";
 import { ANY_TOKEN_NOTE } from "./pricing";
 import { JWKS_PATH, VERIFY_PATH } from "./proofs";
 import { PROOFS_PAGE, PROOFS_SHORT, proofsLlmsLines } from "./proofs/docs";
+import { SKILL_PATH } from "./skill";
 
 const jsonBody = (schemaName: string) => ({ content: { "application/json": { schema: { $ref: `#/components/schemas/${schemaName}` } } } });
 
@@ -298,6 +299,7 @@ ${proofsLlmsLines(baseUrl).join("\n")}
 - REST API description (OpenAPI 3.1): ${baseUrl}/openapi.json
 - Coverage and licences: ${baseUrl}/api/v1/coverage
 - MCP Server Card (endpoint, auth, a one-line summary of every tool, support): ${baseUrl}/api/mcp/server-card
+- ProofPrice skill for agents (Agent Skills format): ${baseUrl}${SKILL_PATH}
 - Method: ${baseUrl}/method
 
 ## Endpoints

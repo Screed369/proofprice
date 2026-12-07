@@ -26,6 +26,7 @@ import { countryGroups, newestLibraryDay, pageRefs } from "./site/prices";
 import { MIN_PUBLISH } from "./stats";
 import { joinAnd } from "./text";
 import { ANY_TOKEN_NOTE } from "./pricing";
+import { SKILL_PATH } from "./skill";
 
 // The canonical public address and the contact live in lib/site/constants.ts (shared with the website pages); re-exported here.
 export { CONTACT, MCP_URL, SITE_URL };
@@ -79,6 +80,7 @@ export const PUBLIC_PATHS = [
   "/openapi.json",
   "/api/v1/coverage",
   "/api/mcp/server-card",
+  "/skills/proofprice/SKILL.md",
 ];
 
 type Freq = "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
@@ -228,6 +230,7 @@ Contact: ${CONTACT}
 - MCP server (Streamable HTTP, no key, no sign-in): ${baseUrl}/api/mcp
 - MCP Server Card (draft discovery standard): ${baseUrl}/.well-known/mcp-server-card
 - MCP Server Card with a one-line summary of every tool, endpoint, auth, links and support (JSON): ${baseUrl}/api/mcp/server-card
+- ProofPrice skill for agents (Agent Skills format: which tool to call, how to read and cite an answer, Price Proofs, the price-guard pattern): ${baseUrl}${SKILL_PATH}
 - A2A Agent Card (agent discovery; points at the MCP and REST endpoints, ProofPrice does not run A2A messaging): ${baseUrl}/.well-known/agent-card.json
 - REST (GET, JSON, CORS open): ${baseUrl}/api/v1/<category>
 - Add-to-client instructions for Claude, ChatGPT, Grok and Grok Bot, Cursor, VS Code, Windsurf, Claude Code, the xAI API and agent frameworks: ${baseUrl}/connect
