@@ -84,7 +84,7 @@ export function usageAddress(v: unknown): UsageAddress {
 }
 
 /** What a demand row counts (tool = "demand:<kind>"): calls that used an option, checks of a proof, page views by referrer. Never questions. */
-export const DEMAND_KINDS = ["guard", "basket", "question", "proof_verify_api", "proof_page", "referrer", "app"] as const;
+export const DEMAND_KINDS = ["guard", "basket", "compare", "question", "proof_verify_api", "proof_page", "referrer", "app"] as const;
 export type DemandKind = (typeof DEMAND_KINDS)[number];
 export const DEMAND_PREFIX = "demand:";
 export function isDemandTool(tool: unknown): boolean {
@@ -92,11 +92,13 @@ export function isDemandTool(tool: unknown): boolean {
 }
 
 /** Which price-check options a call used (pure; the arguments are only looked at, never kept). */
+const isPlainObj = (v: unknown) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 export function checkDemandKinds(args: Record<string, unknown>): DemandKind[] {
   const out: DemandKind[] = [];
   const g = args.guard;
   if (g === true || g === 1 || /^(true|1|yes|ceiling)$/i.test(String(g ?? "").trim())) out.push("guard");
   if (Array.isArray(args.items) || (typeof args.items === "string" && args.items.trim() !== "")) out.push("basket");
+  if ((isPlainObj(args.compare) || (typeof args.compare === "string" && args.compare.trim() !== ""))) out.push("compare");
   if (typeof args.question === "string" && args.question.trim() !== "") out.push("question");
   return out;
 }
@@ -1057,6 +1059,7 @@ export interface DemandWindow {
   /** Calls that used the option. */
   check_price_guard_calls: number;
   basket_calls: number;
+  compare_calls: number;
   question_calls: number;
   /** Checks of a Signed Price Proof: through the API and on the /p/<proof> page. */
   proof_verifications: { api: number; page: number; total: number };
@@ -1080,7 +1083,7 @@ export function buildRealDemand(files: { rows?: UsageRow[] }[], sessions: Record
     const to = dayOf(now);
     const from = dayOf(new Date(now.getTime() - (days - 1) * 86400000));
     const apps = new Map<string, number>();
-    const sums = { guard: 0, basket: 0, question: 0, api: 0, page: 0 };
+    const sums = { guard: 0, basket: 0, compare: 0, question: 0, api: 0, page: 0 };
     const refs = new Map<string, number>();
     for (const f of files) {
       for (const r of f.rows ?? []) {
@@ -1092,6 +1095,7 @@ export function buildRealDemand(files: { rows?: UsageRow[] }[], sessions: Record
         const kind = r.tool.slice(DEMAND_PREFIX.length);
         if (kind === "guard") sums.guard += r.count;
         else if (kind === "basket") sums.basket += r.count;
+        else if (kind === "compare") sums.compare += r.count;
         else if (kind === "question") sums.question += r.count;
         else if (kind === "proof_verify_api") sums.api += r.count;
         else if (kind === "proof_page") sums.page += r.count;
@@ -1112,6 +1116,7 @@ export function buildRealDemand(files: { rows?: UsageRow[] }[], sessions: Record
       sessions_by_address: byAddress,
       check_price_guard_calls: sums.guard,
       basket_calls: sums.basket,
+      compare_calls: sums.compare,
       question_calls: sums.question,
       proof_verifications: { api: sums.api, page: sums.page, total: sums.api + sums.page },
       top_referrers: [...refs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([host, views]) => ({ host, views })),

@@ -174,6 +174,36 @@ export const basketCheckResultSchema = z
   })
   .describe("A basket of price checks: one verdict per line and a summary; no new benchmark is invented.");
 
+/** The answer to a price check with `compare` (a moving-cost compare): both places per category, side by side, in extra.compare. */
+export const compareCheckResultSchema = z
+  .looseObject({
+    summary: z.string().describe("One plain sentence: the percentage per category, or that there is none."),
+    extra: z.looseObject({
+      compare: z.looseObject({
+        from: z.record(z.string(), z.unknown()),
+        to: z.record(z.string(), z.unknown()),
+        categories: z
+          .array(
+            z.looseObject({
+              category: z.string(),
+              from: z.looseObject({ place: z.string(), status: z.enum(["ok", "insufficient_data", "no_matches", "error"]), answer: priceAnswerSchema.optional(), error: z.string().optional() }),
+              to: z.looseObject({ place: z.string(), status: z.enum(["ok", "insufficient_data", "no_matches", "error"]), answer: priceAnswerSchema.optional(), error: z.string().optional() }),
+              difference: z
+                .looseObject({ percent: number.describe("(to - from) / from in percent; positive = the to place costs more."), from_value: number, to_value: number, currency: z.string(), unit: z.string(), text: z.string() })
+                .nullable()
+                .describe("Only when both sides are ok and share currency and unit; otherwise null and reason says why."),
+              reason: z.string().nullable(),
+              cautions: z.array(z.string()),
+            }),
+          )
+          .describe("One entry per category, in request order."),
+        notes: z.array(z.string()).describe("What was assumed (for example the default fuel type)."),
+      }),
+    }),
+    notice: z.string(),
+  })
+  .describe("A moving-cost compare: the same categories for two places, side by side, with a percentage difference only when currency and unit match. Nothing is converted or invented.");
+
 export const historyAnswerSchema = z
   .looseObject({
     query: z.record(z.string(), z.unknown()),

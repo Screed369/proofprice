@@ -44,7 +44,7 @@ export const slimCheckSchema = z
     missing: z.array(z.string()).optional(),
     answer: z.looseObject({}).optional().describe("The full evidence answer, as the category tool returns it."),
     items: z.array(z.looseObject({ index: num, status: z.enum(["ok", "error"]), result: z.looseObject({}).optional(), error: z.string().optional() })).optional().describe("A basket: one entry per line."),
-    extra: z.looseObject({ basket: z.looseObject({ count: num, high: num, typical: num, low: num, unknown: num }).optional() }).optional(),
+    extra: z.looseObject({ basket: z.looseObject({ count: num, high: num, typical: num, low: num, unknown: num }).optional(), compare: z.looseObject({ categories: z.array(z.looseObject({ category: z.string(), difference: z.looseObject({ percent: num }).nullable().optional(), reason: z.string().nullable().optional() })) }).optional().describe("A compare: per category, both places and the percentage difference (or why none).") }).optional(),
   })
   .describe("Verdict on a proposed price against recorded evidence; with items, one verdict per line and a basket summary.");
 

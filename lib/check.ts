@@ -15,6 +15,8 @@ import { shortError } from "./stale";
 import { buildGuard } from "./guard";
 import { buildNegotiation, parseStance } from "./negotiation";
 import type { Negotiation, Stance } from "./negotiation";
+import { hasCompare, runCompare } from "./compare";
+import type { CompareResult } from "./compare";
 import { applyQuestion, hasQuestion } from "./question";
 import type { Understood } from "./question";
 
@@ -65,7 +67,7 @@ export const OLD_POSTED_DAYS = 30;
 export const OLD_DAYS = 366;
 
 /** Words that are not parameters of the category: they belong to the check itself. */
-export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard", "items", "question"];
+export const CHECK_RESERVED = ["category", "price", "currency", "unit", "includes", "negotiate", "guard", "items", "question", "compare"];
 
 // ---------- resolving the category ----------
 
@@ -644,7 +646,8 @@ export async function runBasket(raw: Record<string, unknown>, deps: CheckDeps, c
 }
 
 /** The tool's entry point: a basket when `items` is given, otherwise exactly the single check as before. */
-export async function runCheckOrBasket(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult | BasketResult> {
+export async function runCheckOrBasket(raw: Record<string, unknown>, deps: CheckDeps, ctx: HandleContext = {}, today: Date = new Date()): Promise<CheckResult | BasketResult | CompareResult> {
+  if (hasCompare(raw)) return runCompare(raw, deps, ctx);
   return hasItems(raw) ? runBasket(raw, deps, ctx, today) : runCheck(raw, deps, ctx, today);
 }
 
@@ -678,6 +681,7 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
     negotiate: z.enum(["buyer", "seller"]).optional().describe("Optional. Which side of the table you are on. Adds a negotiation block: the median and 10th/90th percentile as numbers to quote, the gap to the median, which side the evidence favours (leverage none/some/strong) and quotable evidence sentences. Evidence only, never advice on what to offer."),
     guard: z.boolean().optional().describe("Optional. true adds answer.extra.price_guard: the 75th and 90th percentile of recorded prices as a ceiling a shopper could sign into a spending mandate, with n and period. Not given when the evidence is one official figure or fewer than 5 records. Evidence, not advice."),
     items: z.array(z.record(z.string(), z.unknown())).optional().describe("Basket of up to 20 checks, each with the fields above and optional quantity."),
+    compare: z.record(z.string(), z.unknown()).optional().describe("Optional. Moving-cost compare, no price needed: {from:{country,town},to:{country,town},categories?:[rent,home-sales,fuel],bedrooms?,property_type?,fuel?}. Both answers per category, with a percentage difference only when currency and unit match (extra.compare)."),
     question: z.string().optional().describe("Optional. One plain sentence with the price, for example \"Is EUR 2,400 a month a good rent for a 2-bed in Dublin?\". Fills the fields you leave out; fields you give win. Says which to send if it cannot tell."),
   };
   // coreOnly (the MCP tool list): the category's own parameters are not listed one by one, which would repeat every name of every
@@ -691,11 +695,12 @@ export function checkToolShape(categories: CategoryPlugin[], coreOnly = false): 
 
 /** The one rule the shape cannot say: without items, category, country and price are all needed (a basket carries them per line). */
 export function checkInputRule(v: Record<string, unknown>): boolean {
+  if (v.compare !== undefined && v.compare !== null && v.compare !== "") return true; // two places side by side: no price needed
   if (Array.isArray(v.items) || (typeof v.items === "string" && v.items !== "")) return true;
   if (typeof v.question === "string" && v.question.trim() !== "") return true; // the sentence is read in the check, which names what it cannot tell
   return v.category !== undefined && v.country !== undefined && v.price !== undefined;
 }
-export const CHECK_INPUT_RULE_MESSAGE = "category, country and price are required for a single check; or give a question (one plain sentence) or items for a basket.";
+export const CHECK_INPUT_RULE_MESSAGE = "category, country and price are required for a single check; or give a question (one plain sentence) or items for a basket, or compare for two places.";
 
 export function checkToolDescription(_categories: CategoryPlugin[]): string {
   return (
@@ -706,6 +711,7 @@ export function checkToolDescription(_categories: CategoryPlugin[]): string {
     "or cannot_judge, with the reason, when the currency or unit differs (ProofPrice never converts), there are too few records or nothing matched. " +
     "Also returns where the price sits (for example 27% above the median), reasons and cautions (posted prices are not paid prices, old periods), what is missing, one quotable sentence, and the full evidence answer with source and licence. " +
     "With items (up to 20 checks) it returns one verdict per line plus counts of high, typical, low and unknown, and a total only when every line shares currency and unit. " +
+    "With compare ({from, to} places, optional categories rent, home-sales, fuel) it puts two places side by side per category, with a percentage difference only when currency and unit match (extra.compare). " +
     "Or give question, one plain sentence with the price: it fills the fields you left out (extra.understood says what it read) and names the fields to send if it cannot tell. " +
     "Not for valuing one specific item or address, as financial or legal advice, or for comparing different currencies or units."
   );

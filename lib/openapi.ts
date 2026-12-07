@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { CategoryPlugin } from "./plugin";
 import { CATEGORIES, countriesFor, countryHelp, exampleUrls, historySources, paramSchemas, sourcesFor, toolDescription } from "./registry";
 import { CHECK_REST, CHECK_TOOL, checkExamplePath } from "./check";
-import { basketCheckResultSchema, checkResultSchema, coverageSchema, errorSchema, historyAnswerSchema, priceAnswerSchema, toJsonSchema } from "./schemas";
+import { basketCheckResultSchema, checkResultSchema, compareCheckResultSchema, coverageSchema, errorSchema, historyAnswerSchema, priceAnswerSchema, toJsonSchema } from "./schemas";
 import { SERVICE_VERSION, SITE_URL } from "./site/constants";
 import { joinAnd } from "./text";
 import { ANY_TOKEN_NOTE } from "./pricing";
@@ -13,6 +13,7 @@ import { NAME_YOUR_APP } from "./usage";
 import { JWKS_PATH, VERIFY_PATH } from "./proofs";
 import { PROOFS_PAGE, PROOFS_SHORT, proofsLlmsLines } from "./proofs/docs";
 import { SKILL_PATH } from "./skill";
+import { llmsBasketExample } from "./site/quote-url";
 
 const jsonBody = (schemaName: string) => ({ content: { "application/json": { schema: { $ref: `#/components/schemas/${schemaName}` } } } });
 
@@ -121,6 +122,7 @@ function checkParameters() {
     { name: "unit", in: "query", required: false, description: "What the price is per, for example 'per month' or 'per litre'. Defaults to the evidence unit. A different unit gives cannot_judge.", schema: { type: "string" } },
     { name: "includes", in: "query", required: false, description: "What the price includes or excludes, free text (for example 'VAT included, delivery excluded'). Echoed back as a caution; it does not adjust the figure.", schema: { type: "string" } },
     { name: "items", in: "query", required: false, description: "A basket: a JSON array of up to 20 checks, each with category, country, price, the category's own parameters and optional quantity. With items, category, country and price are not needed at the top level. The answer (BasketCheckResult) has one entry per line, each exactly a single check's result, and a summary in extra.basket.", schema: { type: "string" } },
+    { name: "compare", in: "query", required: false, description: "A moving-cost compare: a JSON object {\"from\":{\"country\":\"IE\",\"town\":\"Dublin\"},\"to\":{\"country\":\"ES\",\"town\":\"Madrid\"}} with optional categories (default rent, home-sales, fuel) and shared fields such as bedrooms, property_type or fuel. With compare, category, country and price are not needed. The answer (CompareCheckResult) holds both places per category in extra.compare, with a percentage difference only when currency and unit match.", schema: { type: "string" } },
   ];
   const seen = new Map<string, { notes: string[]; schema: z.ZodTypeAny }>();
   for (const cat of CATEGORIES) {
@@ -249,6 +251,7 @@ export function buildOpenApi(baseUrl: string) {
         PriceAnswer: toJsonSchema(priceAnswerSchema),
         CheckResult: toJsonSchema(checkResultSchema),
         BasketCheckResult: toJsonSchema(basketCheckResultSchema),
+        CompareCheckResult: toJsonSchema(compareCheckResultSchema),
         HistoryAnswer: toJsonSchema(historyAnswerSchema),
         Coverage: toJsonSchema(coverageSchema),
       },
@@ -290,9 +293,10 @@ export function buildLlmsTxt(baseUrl: string): string {
 > Real prices actually paid, for AI agents. Ask "what did people actually pay for X, here, recently?" and get a range (median, 10th–90th percentile), sample size, period, confidence, source and licence. Built from official open data. Aggregates only. Check a price before you pay: give a proposed price and get a verdict against the recorded evidence.
 
 ## Check a price before you pay
-- MCP tool ${CHECK_TOOL}, or GET ${baseUrl}${CHECK_REST}: give category, country, the category's own parameters and price (optional: currency, unit, includes, negotiate=buyer|seller for evidence to quote when haggling; guard=true for a suggested spending ceiling, the 75th and 90th percentile of recorded prices, in answer.extra.price_guard; items=[...] for a basket of up to 20 checks: one verdict per line and a summary in extra.basket).
+- MCP tool ${CHECK_TOOL}, or GET ${baseUrl}${CHECK_REST}: give category, country, the category's own parameters and price (optional: currency, unit, includes, negotiate=buyer|seller for evidence to quote when haggling; guard=true for a suggested spending ceiling, the 75th and 90th percentile of recorded prices, in answer.extra.price_guard; items=[...] for a basket of up to 20 checks: one verdict per line and a summary in extra.basket; compare={...} for two places side by side, no price needed: rent, home sales and fuel for each place and a percentage difference only when currency and unit match, in extra.compare).
 - Returns a verdict (within_typical_range, above_typical_range, below_typical_range, about_average, above_average, below_average or cannot_judge), where the price sits, the reasons, what is missing, one quotable sentence and the full evidence answer. Currencies and units are never converted: a mismatch is cannot_judge.
 - Example: ${checkExample}
+- Check a quote with several lines (a basket): ${llmsBasketExample(baseUrl)}
 - Every verdict comes with a signed price statement another agent can verify for free (see "Signed price statements" below).
 
 ## Signed price statements
