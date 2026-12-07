@@ -5,6 +5,7 @@ import { breadcrumbGraph } from "../../../lib/site/jsonld";
 import { longDate, plural } from "../../../lib/site/format";
 import { pageMetadata } from "../../../lib/site/meta";
 import { joinAnd } from "../../../lib/text";
+import { cityPagesIn } from "../../../lib/site/city-pages";
 import { countryGroups } from "../../../lib/site/prices";
 
 export const dynamic = "force-static";
@@ -31,6 +32,7 @@ export default async function CountryPrices({ params }: Props) {
   const { country } = await params;
   const g = countryGroups().find((x) => x.slug === country);
   if (!g) notFound();
+  const cities = cityPagesIn(g.slug);
   const crumbs = [
     { name: "Home", path: "/" },
     { name: "Prices", path: "/prices" },
@@ -41,6 +43,19 @@ export default async function CountryPrices({ params }: Props) {
       <JsonLd data={breadcrumbGraph(crumbs)} />
       <Breadcrumbs items={[...crumbs.slice(0, 2), { name: g.name }]} />
       <h1>Prices in {g.name}</h1>
+      {cities.length > 0 && (
+        <>
+          <h2>By city</h2>
+          <ul>
+            {cities.map((c) => (
+              <li key={c.path}>
+                <a href={c.path}>Prices in {c.name}</a>: {c.topics}, figures of {longDate(c.asOf)}
+              </li>
+            ))}
+          </ul>
+          <h2>By topic</h2>
+        </>
+      )}
       <ul>
         {g.categories.map((c) => (
           <li key={c.path}>

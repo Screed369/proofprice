@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../_components/Breadcrumbs";
+import { CityPage } from "../../../_components/CityPage";
+import { cityPages, findCityPage } from "../../../../lib/site/city-pages";
 import { JsonLd } from "../../../_components/JsonLd";
 import { noFullStop, shortLicence, type AnswerPage, type Figure } from "../../../../lib/site/answer-pages";
 import { examplePagesIn } from "../../../../lib/site/example-pages";
@@ -11,15 +13,23 @@ import { allAnswerPages, countryGroups, findCategoryGroup } from "../../../../li
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
+// The pages are built from the price library that ships with each deployment; revalidating daily keeps a long-running deployment honest too.
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ country: string; category: string }> };
 
+// /prices/<country>/<city> (Dublin, London, Madrid ...) shares this address space with /prices/<country>/<category>: a city slug is never a category id.
 export function generateStaticParams() {
-  return countryGroups().flatMap((g) => g.categories.map((c) => ({ country: g.slug, category: c.category })));
+  return [
+    ...countryGroups().flatMap((g) => g.categories.map((c) => ({ country: g.slug, category: c.category }))),
+    ...cityPages().map((c) => ({ country: c.countrySlug, category: c.slug })),
+  ];
 }
 
 export async function generateMetadata({ params }: Props) {
   const { country, category } = await params;
+  const city = findCityPage(country, category);
+  if (city) return pageMetadata({ title: city.title, description: city.description, path: city.path });
   const found = findCategoryGroup(country, category);
   if (!found) return {};
   const { country: c, group } = found;
@@ -38,6 +48,8 @@ const byId = (p: AnswerPage, id: string): Figure | undefined => p.figures.find((
 
 export default async function CategoryIndex({ params }: Props) {
   const { country, category } = await params;
+  const city = findCityPage(country, category);
+  if (city) return <CityPage page={city} />;
   const found = findCategoryGroup(country, category);
   if (!found) notFound();
   const { country: c, group } = found;

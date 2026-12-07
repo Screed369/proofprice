@@ -3,6 +3,7 @@ import { JsonLd } from "../_components/JsonLd";
 import { breadcrumbGraph } from "../../lib/site/jsonld";
 import { longDate, plural } from "../../lib/site/format";
 import { pageMetadata } from "../../lib/site/meta";
+import { cityPages } from "../../lib/site/city-pages";
 import { countryGroups, pageRefs } from "../../lib/site/prices";
 import { sourceCards } from "../../lib/site/sources";
 
@@ -17,6 +18,7 @@ export const metadata = pageMetadata({
 
 export default function PricesIndex() {
   const groups = countryGroups();
+  const cities = cityPages();
   const total = pageRefs().length;
   const noPages = sourceCards().filter((c) => c.pricesPaths.length === 0);
   // The same pages by topic: one entry per category, with its countries.
@@ -39,6 +41,23 @@ export default function PricesIndex() {
         range where there is one, how many records it rests on, the date, the source and the licence. Where a source is answered live, the page shows the
         question, the tool to call and the request, and no number. {plural(total, "page")} in all, rebuilt each day.
       </p>
+
+      {cities.length > 0 && (
+        <>
+          <h2>Prices by city</h2>
+          <ul className="pill-list">
+            {cities.map((c) => (
+              <li key={c.path}>
+                <a href={c.path}>{c.name}</a>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">
+            One page per city with what homes sold for, rents, fuel, groceries and mortgage rates, only where the price library holds the figure. Each figure is
+            labelled paid, official statistic or posted.
+          </p>
+        </>
+      )}
 
       <div className="grid">
         {groups.map((g) => (

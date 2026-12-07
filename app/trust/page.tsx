@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "../_components/Breadcrumbs";
+import { CityLinks } from "../_components/CityLinks";
 import { CONTACT } from "../../lib/site/constants";
 import { pageMetadata } from "../../lib/site/meta";
 import { dateTimeUtc } from "../../lib/site/format";
@@ -188,6 +189,7 @@ export default async function Trust() {
         median, the 10th to 90th percentile and the count. Days with fewer than {MIN_PUBLISH} records are not kept. The latest figures are
         published as pages you can read at <a href="/prices">/prices</a>.
       </p>
+      <CityLinks lead="You can see the rules at work on the city pages:" />
 
 
       <h2>Licences in use</h2>
