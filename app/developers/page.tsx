@@ -48,6 +48,18 @@ export default function Developers() {
         </code>
         . More ways to connect: <a href="/connect">/connect</a>.
       </p>
+      <p>
+        Independent check of our tool definitions and endpoint health:{" "}
+        <a href="https://glama.ai/mcp/connectors/com.proofprice/pricepaid">
+          <img
+            src="https://glama.ai/mcp/connectors/com.proofprice/pricepaid/badges/score.svg"
+            alt="ProofPrice MCP connector on Glama"
+            width={110}
+            height={20}
+          />
+        </a>{" "}
+        (<a href="https://glama.ai/mcp/connectors/com.proofprice/pricepaid">ProofPrice on Glama</a>).
+      </p>
 
       <h2>Starter kits</h2>
       <p>
