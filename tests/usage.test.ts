@@ -96,6 +96,7 @@ test("the report: last 30 days, totals, answered share and the top unanswered qu
   assert.deepEqual(r.top_unanswered![0], { tool: "pricepaid_rent_prices", country: "IE", key: "galway", status: "no_matches", questions: 7 });
   assert.ok(!r.top_unanswered!.some((u) => u.tool === "mcp_initialize" || u.status === "error"));
   assert.deepEqual(r.top_bad_requests, [{ tool: "pricepaid_rent_prices", country: "IE", key: "'><a", status: "bad_request", questions: 4 }]);
+  assert.deepEqual(r.top_errors, [{ tool: "pricepaid_rent_prices", country: "IE", key: "dublin", status: "error", questions: 9 }]);
   assert.equal(r.by_client![0].client, "cursor");
   assert.equal(r.by_day![0].day, "2026-10-13");
   assert.equal(r.by_day![0].answered, 5);
