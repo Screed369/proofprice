@@ -7,7 +7,7 @@ import { InputError, SourceError } from "../../lib/http";
 import { MIN_PUBLISH, summarise } from "../../lib/stats";
 import { buildAnswer, fmtMoney, PriceAnswer } from "../../lib/answer";
 import type { SourceInfo } from "../../lib/plugin";
-import { PLACES, WFS, findPlace, makeFetch, normaliseName, type GmlFetcher } from "../pl-rcn-home-sales/source";
+import { PLACES, WFS, findPlace, makeFetch, normaliseName, withOneRetry, type GmlFetcher } from "../pl-rcn-home-sales/source";
 
 export const INFO: SourceInfo = {
   id: "pl-rcn-commercial",
@@ -105,7 +105,8 @@ export function slices(today: string, months: number): { from: string; to: strin
   return out;
 }
 
-export const defaultFetch: GmlFetcher = makeFetch(20000);
+// Two quick attempts per slice (9 s each), like pl-rcn-home-sales: the first connection from Vercel is sometimes dropped (smoke 9 Dec: Krakow 24 months, UND_ERR_SOCKET, 502).
+export const defaultFetch: GmlFetcher = withOneRetry(makeFetch(9000));
 
 export function monthsOf(n: number | undefined): number {
   if (n === undefined || !Number.isFinite(n)) return DEFAULT_MONTHS;
