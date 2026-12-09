@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { InputError, SourceError } from "../../lib/http";
+import { InputError, SourceError, isSourceOutage } from "../../lib/http";
 import { categoryById, SOURCE_PLUGINS } from "../../lib/registry";
 import { NO_COUNT } from "../../lib/stats";
 import type { Cell } from "../../categories/rent/xlsx";
@@ -167,4 +167,6 @@ test("history key and manifest shape", () => {
 test("workbook: an HTML error page (publisher firewall, HTTP 200) gets a clear message, not 'Not a zip file'", () => {
   const html = Buffer.from("<!DOCTYPE html><html><body><H2>Error</H2>This page can't be displayed.</body></html>");
   assert.throws(() => parseWorkbook(html), /firewall answered an error page/);
+  // It must count as an outage, so the library copy answers (stale-if-error) instead of a 502.
+  try { parseWorkbook(html); assert.fail("should throw"); } catch (e) { assert.equal(isSourceOutage(e), true); }
 });
