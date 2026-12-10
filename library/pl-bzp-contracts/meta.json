@@ -3,11 +3,19 @@
   "currency": "PLN",
   "unit": "per contract (or part), total contract value",
   "first_date": "2026-10-30",
-  "last_date": "2026-12-09",
-  "days": 33,
-  "last_harvest_at": "2026-12-09T12:10:44.267Z",
-  "last_rows": 310,
-  "last_ok_at": "2026-12-09T12:10:44.267Z",
-  "last_error": null,
-  "note": "Notices published 2026-11-26 to 2026-12-09; 9554 result notices read, 8152 usable contract values."
+  "last_date": "2026-12-10",
+  "days": 34,
+  "last_harvest_at": "2026-12-10T15:04:33.816Z",
+  "last_rows": 320,
+  "last_ok_at": "2026-12-10T15:04:33.816Z",
+  "last_error": "Data check held back 1 key for 2026-12-10 (previous kept): ALL/cpv-6421: median 561787 vs previous 9594 on 2026-11-25 (58.56x).",
+  "note": "Notices published 2026-11-27 to 2026-12-10; 9704 result notices read, 8532 usable contract values.",
+  "held_streak": {
+    "ALL::cpv-6421": {
+      "median": 561787,
+      "dates": [
+        "2026-12-10"
+      ]
+    }
+  }
 }
