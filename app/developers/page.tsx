@@ -2,6 +2,7 @@ import { Breadcrumbs } from "../_components/Breadcrumbs";
 import { CHECK_REST, CHECK_TOOL } from "../../lib/check";
 import { MCP_LITE_URL, MCP_URL, SITE_URL } from "../../lib/open-book";
 import { pageMetadata } from "../../lib/site/meta";
+import { NAME_YOUR_APP } from "../../lib/usage";
 
 export const dynamic = "force-static";
 
@@ -60,6 +61,13 @@ export default function Developers() {
         </a>{" "}
         (<a href="https://glama.ai/mcp/connectors/com.proofprice/pricepaid">ProofPrice on Glama</a>).
       </p>
+
+      <h2>Name your app (optional, one line)</h2>
+      <p>
+        {NAME_YOUR_APP} On MCP, set <code>clientInfo.name</code> to your app&apos;s own name. On REST, add <code>?app=your-app</code> (or an{" "}
+        <code>X-ProofPrice-App</code> header). It names software, never a person, and we count only the name and the question, not who asked.
+      </p>
+      <pre className="selectall">{`GET ${SITE_URL}/api/v1/fuel?country=IT&area=TE&fuel=methane&app=your-app`}</pre>
 
       <h2>Starter kits</h2>
       <p>
