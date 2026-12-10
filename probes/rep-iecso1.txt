@@ -1,0 +1,1011 @@
+URL: https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadCollection/2026-01-01
+Fetched: 2026-12-10T16:50:24Z from GitHub Actions
+Status, type, bytes: 200 application/json 16750800
+Errors: 
+
+=== RESPONSE HEADERS
+HTTP/2 200 
+date: Thu, 10 Dec 2026 16:50:23 GMT
+content-type: application/json
+cache-control: no-cache
+vary: Origin
+server: n/a
+access-control-allow-origin: 
+access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept, subscription_key,MSAL
+access-control-allow-credentials: true
+www-authenticate: Anonymous
+
+=== FILE TYPE: ASCII text, with CRLF line terminators
+=== FIRST 30000 BYTES
+{
+  "class": "collection",
+  "link": {
+    "item": [
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2011",
+                "2016",
+                "2022"
+              ],
+              "label": {
+                "2011": "2011",
+                "2016": "2016",
+                "2022": "2022"
+              }
+            },
+            "label": "CensusYear"
+          },
+          "C02076V03371": {
+            "category": {},
+            "label": "Single Year of Age"
+          },
+          "C02199V02655": {
+            "category": {},
+            "label": "Sex"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "E3008"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/E3008/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C02076V03371",
+          "C02199V02655"
+        ],
+        "label": "Population aged 65 years and over Enumerated at their Usual Residence",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/E3008/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/E3008/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/E3008/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/E3008/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-01-16T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2010",
+                "2022"
+              ],
+              "label": {
+                "2010": "2010",
+                "2022": "2022"
+              }
+            },
+            "label": "Year"
+          },
+          "C04026V04766": {
+            "category": {},
+            "label": "Country"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA06"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA06/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04026V04766"
+        ],
+        "label": "Hazardous Waste Generated",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA06/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA06/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA06/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA06/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-04-30T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "1997",
+                "1998",
+                "1999",
+                "2000",
+                "2001",
+                "2002",
+                "2003",
+                "2004",
+                "2005",
+                "2006",
+                "2007",
+                "2008",
+                "2009",
+                "2010",
+                "2011",
+                "2012",
+                "2013",
+                "2014",
+                "2015",
+                "2016",
+                "2017",
+                "2018",
+                "2019",
+                "2020",
+                "2021",
+                "2022",
+                "2023"
+              ],
+              "label": {
+                "1997": "1997",
+                "1998": "1998",
+                "1999": "1999",
+                "2000": "2000",
+                "2001": "2001",
+                "2002": "2002",
+                "2003": "2003",
+                "2004": "2004",
+                "2005": "2005",
+                "2006": "2006",
+                "2007": "2007",
+                "2008": "2008",
+                "2009": "2009",
+                "2010": "2010",
+                "2011": "2011",
+                "2012": "2012",
+                "2013": "2013",
+                "2014": "2014",
+                "2015": "2015",
+                "2016": "2016",
+                "2017": "2017",
+                "2018": "2018",
+                "2019": "2019",
+                "2020": "2020",
+                "2021": "2021",
+                "2022": "2022",
+                "2023": "2023"
+              }
+            },
+            "label": "Year"
+          },
+          "C04026V04766": {
+            "category": {},
+            "label": "Ireland"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA09"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA09/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04026V04766"
+        ],
+        "label": "Packaging Waste, Generated and Recovered",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA09/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA09/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA09/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA09/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-04-30T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2007",
+                "2008",
+                "2009",
+                "2010",
+                "2011",
+                "2012",
+                "2013",
+                "2014",
+                "2015",
+                "2016",
+                "2017",
+                "2018",
+                "2019",
+                "2020",
+                "2021",
+                "2022",
+                "2023"
+              ],
+              "label": {
+                "2007": "2007",
+                "2008": "2008",
+                "2009": "2009",
+                "2010": "2010",
+                "2011": "2011",
+                "2012": "2012",
+                "2013": "2013",
+                "2014": "2014",
+                "2015": "2015",
+                "2016": "2016",
+                "2017": "2017",
+                "2018": "2018",
+                "2019": "2019",
+                "2020": "2020",
+                "2021": "2021",
+                "2022": "2022",
+                "2023": "2023"
+              }
+            },
+            "label": "Year"
+          },
+          "C04026V04766": {
+            "category": {},
+            "label": "Ireland"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA10"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA10/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04026V04766"
+        ],
+        "label": "Electrical and Electronic Equipment Waste Collected",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA10/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA10/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA10/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA10/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-04-30T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2025"
+              ],
+              "label": {
+                "2025": "2025"
+              }
+            },
+            "label": "Year"
+          },
+          "C04026V04766": {
+            "category": {},
+            "label": "Country"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA11"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA11/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04026V04766"
+        ],
+        "label": "European Innovation Scoreboard - Summary Innovation Index",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA11/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA11/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA11/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA11/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-03-24T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2010",
+                "2012",
+                "2014",
+                "2016",
+                "2018",
+                "2020",
+                "2022"
+              ],
+              "label": {
+                "2010": "2010",
+                "2012": "2012",
+                "2014": "2014",
+                "2016": "2016",
+                "2018": "2018",
+                "2020": "2020",
+                "2022": "2022"
+              }
+            },
+            "label": "Year"
+          },
+          "C04252V05026": {
+            "category": {},
+            "label": "Waste Management Operation"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA04"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA04/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04252V05026"
+        ],
+        "label": "Waste Treatment",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA04/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA04/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA04/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA04/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-04-30T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2020",
+                "2022"
+              ],
+              "label": {
+                "2020": "2020",
+                "2022": "2022"
+              }
+            },
+            "label": "Year"
+          },
+          "C04026V04766": {
+            "category": {},
+            "label": "Country"
+          },
+          "C04252V05026": {
+            "category": {},
+            "label": "Waste Management Operation"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA05"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA05/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04026V04766",
+          "C04252V05026"
+        ],
+        "label": "Waste Treatment",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA05/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA05/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA05/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA05/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-04-30T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(A1)": {
+            "category": {
+              "index": [
+                "2023"
+              ],
+              "label": {
+                "2023": "2023"
+              }
+            },
+            "label": "Year"
+          },
+          "C04570V05356": {
+            "category": {},
+            "label": "Sector"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "BIIESA12"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA12/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(A1)",
+          "STATISTIC",
+          "C04570V05356"
+        ],
+        "label": "Emissions of greenhouse gasses",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA12/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA12/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA12/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/BIIESA12/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(A1)"
+          ]
+        },
+        "updated": "2026-02-25T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(Q1)": {
+            "category": {
+              "index": [
+                "20162",
+                "20163",
+                "20164",
+                "20171",
+                "20172",
+                "20173",
+                "20174",
+                "20181",
+                "20182",
+                "20183",
+                "20184",
+                "20191",
+                "20192",
+                "20193",
+                "20194",
+                "20201",
+                "20202",
+                "20203",
+                "20204",
+                "20211",
+                "20212",
+                "20213",
+                "20214",
+                "20221",
+                "20222",
+                "20223",
+                "20224",
+                "20231",
+                "20232",
+                "20233",
+                "20234",
+                "20241",
+                "20242",
+                "20243",
+                "20244"
+              ],
+              "label": {
+                "20162": "2016Q2",
+                "20163": "2016Q3",
+                "20164": "2016Q4",
+                "20171": "2017Q1",
+                "20172": "2017Q2",
+                "20173": "2017Q3",
+                "20174": "2017Q4",
+                "20181": "2018Q1",
+                "20182": "2018Q2",
+                "20183": "2018Q3",
+                "20184": "2018Q4",
+                "20191": "2019Q1",
+                "20192": "2019Q2",
+                "20193": "2019Q3",
+                "20194": "2019Q4",
+                "20201": "2020Q1",
+                "20202": "2020Q2",
+                "20203": "2020Q3",
+                "20204": "2020Q4",
+                "20211": "2021Q1",
+                "20212": "2021Q2",
+                "20213": "2021Q3",
+                "20214": "2021Q4",
+                "20221": "2022Q1",
+                "20222": "2022Q2",
+                "20223": "2022Q3",
+                "20224": "2022Q4",
+                "20231": "2023Q1",
+                "20232": "2023Q2",
+                "20233": "2023Q3",
+                "20234": "2023Q4",
+                "20241": "2024Q1",
+                "20242": "2024Q2",
+                "20243": "2024Q3",
+                "20244": "2024Q4"
+              }
+            },
+            "label": "Quarter"
+          },
+          "C03788V04528": {
+            "category": {},
+            "label": "Ireland"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "VAC17"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC17/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(Q1)",
+          "STATISTIC",
+          "C03788V04528"
+        ],
+        "label": "Vacancy Flows",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC17/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC17/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC17/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC17/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(Q1)"
+          ]
+        },
+        "updated": "2026-03-24T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id": "STATISTIC"
+          },
+          "TLIST(Q1)": {
+            "category": {
+              "index": [
+                "20161",
+                "20162",
+                "20163",
+                "20164",
+                "20171",
+                "20172",
+                "20173",
+                "20174",
+                "20181",
+                "20182",
+                "20183",
+                "20184",
+                "20191",
+                "20192",
+                "20193",
+                "20194",
+                "20201",
+                "20202",
+                "20203",
+                "20204",
+                "20211",
+                "20212",
+                "20213",
+                "20214",
+                "20221",
+                "20222",
+                "20223",
+                "20224",
+                "20231",
+                "20232",
+                "20233",
+                "20234",
+                "20241",
+                "20242",
+                "20243",
+                "20244"
+              ],
+              "label": {
+                "20161": "2016Q1",
+                "20162": "2016Q2",
+                "20163": "2016Q3",
+                "20164": "2016Q4",
+                "20171": "2017Q1",
+                "20172": "2017Q2",
+                "20173": "2017Q3",
+                "20174": "2017Q4",
+                "20181": "2018Q1",
+                "20182": "2018Q2",
+                "20183": "2018Q3",
+                "20184": "2018Q4",
+                "20191": "2019Q1",
+                "20192": "2019Q2",
+                "20193": "2019Q3",
+                "20194": "2019Q4",
+                "20201": "2020Q1",
+                "20202": "2020Q2",
+                "20203": "2020Q3",
+                "20204": "2020Q4",
+                "20211": "2021Q1",
+                "20212": "2021Q2",
+                "20213": "2021Q3",
+                "20214": "2021Q4",
+                "20221": "2022Q1",
+                "20222": "2022Q2",
+                "20223": "2022Q3",
+                "20224": "2022Q4",
+                "20231": "2023Q1",
+                "20232": "2023Q2",
+                "20233": "2023Q3",
+                "20234": "2023Q4",
+                "20241": "2024Q1",
+                "20242": "2024Q2",
+                "20243": "2024Q3",
+                "20244": "2024Q4"
+              }
+            },
+            "label": "Quarter"
+          },
+          "C03863V04613": {
+            "category": {},
+            "label": "Ireland"
+          }
+        },
+        "extension": {
+          "copyright": {
+            "name": "Central Statistics Office, Ireland",
+            "code": "CSO",
+            "href": "https://www.cso.ie/"
+          },
+          "exceptional": false,
+          "language": {
+            "code": "en",
+            "name": "English"
+          },
+          "matrix": "VAC12"
+        },
+        "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC12/JSON-stat/2.0/en",
+        "id": [
+          "TLIST(Q1)",
+          "STATISTIC",
+          "C03863V04613"
+        ],
+        "label": "Vacant Dwelling Numbers and Vacancy Rates (National)",
+        "link": {
+          "alternate": [
+            {
+              "type": "text/csv",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC12/CSV/1.0/en"
+            },
+            {
+              "type": "application/json",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC12/JSON-stat/1.0/en"
+            },
+            {
+              "type": "application/octet-stream",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC12/PX/2013/en"
+            },
+            {
+              "type": "application/base64",
+              "href": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/VAC12/XLSX/2007/en"
+            }
+          ]
+        },
+        "role": {
+          "metric": [
+            "STATISTIC"
+          ],
+          "time": [
+            "TLIST(Q1)"
+          ]
+        },
+        "updated": "2026-03-24T11:00:00Z"
+      },
+      {
+        "dimension": {
+          "STATISTIC": {
+            "category": {},
+            "label": "STATISTIC",
+            "id":
