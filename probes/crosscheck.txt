@@ -1,4 +1,4 @@
-Outside check, ref main, run 47350284585, 2026-12-04T14:06:15Z
+Outside check, ref main, run 48888794829, 2026-12-11T22:26:00Z
 
 gen-registry: skipping sources/at-fuel (no index.ts)
 gen-registry: skipping sources/au-wa-fuel (no index.ts)
@@ -6,22 +6,22 @@ gen-registry: skipping sources/hr-halmed-medicines (no index.ts)
 gen-registry: skipping sources/no-fiskeridir-fish (no index.ts)
 gen-registry: skipping sources/us-cms-inpatient (no index.ts)
 gen-registry: skipping sources/us-cms-physician (no index.ts)
-gen-registry: 33 categories, 292 sources
-EXPLAINED es-fuel | Spain, diesel | ours 1.7552 (2026-11-30, n 22631) | theirs 1.73146 (2026-11-30) | gap 1.37% | gap 1.37% is inside the declared bias +0.2% to +1.7%
-EXPLAINED es-fuel | Spain, petrol 95 | ours 1.5196 (2026-11-30, n 21935) | theirs 1.49717 (2026-11-30) | gap 1.5% | gap 1.5% is inside the declared bias +0.2% to +1.7%
-       es-fuel: 2 new row(s) written
-AGREES    fr-fuel | France, diesel | ours 2.0175 (2026-11-30, n 16638) | theirs 2.01928 (2026-11-30) | gap -0.09%
-AGREES    fr-fuel | France, petrol 95 | ours 1.963 (2026-11-30, n 3961) | theirs 1.95935 (2026-11-30) | gap 0.19%
+gen-registry: 35 categories, 296 sources
+NOTE   es-fuel: Spain, diesel: our library holds no day for 2026-12-07
+NOTE   es-fuel: Spain, petrol 95: our library holds no day for 2026-12-07
+       es-fuel: 0 new row(s) written
+AGREES    fr-fuel | France, diesel | ours 2.0146 (2026-12-07, n 16362) | theirs 2.01038 (2026-12-07) | gap 0.21%
+AGREES    fr-fuel | France, petrol 95 | ours 1.9686 (2026-12-07, n 3798) | theirs 1.96041 (2026-12-07) | gap 0.42%
        fr-fuel: 2 new row(s) written
-AGREES    gb-hmlr-ppd | Leeds | ours 250000 (2026-06-04..2026-10-28, n 561) | theirs 249295 (2026-09, n 664) | gap 0.28%
-AGREES    gb-hmlr-ppd | City of Bristol | ours 357250 (2026-06-04..2026-10-30, n 362) | theirs 350229 (2026-09, n 409) | gap 2%
+AGREES    gb-hmlr-ppd | Leeds | ours 250000 (2026-06-11..2026-10-28, n 559) | theirs 249295 (2026-09, n 664) | gap 0.28%
+AGREES    gb-hmlr-ppd | City of Bristol | ours 357000 (2026-06-11..2026-10-30, n 365) | theirs 350229 (2026-09, n 409) | gap 1.93%
        gb-hmlr-ppd: 0 new row(s) written
-AGREES    ie-ppr | Dublin | ours 495000 (2025-11-27..2026-11-27, n 14084) | theirs 495000 (2026-09) | gap 0%
-AGREES    ie-ppr | Kildare | ours 430000 (2025-11-27..2026-11-27, n 1913) | theirs 430000 (2026-09) | gap 0%
-AGREES    ie-ppr | Longford | ours 200000 (2025-11-27..2026-11-27, n 368) | theirs 200000 (2026-09) | gap 0%
+AGREES    ie-ppr | Dublin | ours 495000 (2025-12-04..2026-12-04, n 14046) | theirs 495000 (2026-09) | gap 0%
+AGREES    ie-ppr | Kildare | ours 430000 (2025-12-04..2026-12-04, n 1894) | theirs 430000 (2026-09) | gap 0%
+AGREES    ie-ppr | Longford | ours 200000 (2025-12-04..2026-12-04, n 371) | theirs 200000 (2026-09) | gap 0%
        ie-ppr: 0 new row(s) written
-AGREES    nl-cbs-fuel | Netherlands, diesel | ours 2.196 (2026-11-30) | theirs 2.19633 (2026-11-30) | gap -0.02%
-AGREES    nl-cbs-fuel | Netherlands, Euro95 petrol | ours 2.104 (2026-11-30) | theirs 2.1037 (2026-11-30) | gap 0.01%
+AGREES    nl-cbs-fuel | Netherlands, diesel | ours 2.15 (2026-12-07) | theirs 2.15023 (2026-12-07) | gap -0.01%
+AGREES    nl-cbs-fuel | Netherlands, Euro95 petrol | ours 2.138 (2026-12-07) | theirs 2.138 (2026-12-07) | gap 0%
        nl-cbs-fuel: 2 new row(s) written
 AGREES    us-eia-energy | TX | ours 15.91 (2026-09) | theirs 15.91 (2026-09) | gap 0%
 AGREES    us-eia-energy | CA | ours 30.86 (2026-09) | theirs 30.86 (2026-09) | gap 0%
