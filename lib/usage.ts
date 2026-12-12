@@ -990,6 +990,9 @@ export interface UsageReport {
   /** Named apps (MCP clientInfo.name or REST ?app=) that asked at least one real question in the period. Directory probes, crawlers
    *  and our own proofprice-* names are left out. Added 14 Nov 2026. */
   named_apps_asking?: number;
+  /** The same count, week by week: distinct named outside apps that asked a real question in each 7-day block, newest first
+   *  (block 0 = the last 7 days). Counts only, never names. Added 12 Dec 2026. */
+  named_apps_by_week?: { from: string; to: string; named_apps: number }[];
   clients?: { directory_checks: Named[]; other_apps: Named[]; note: string };
   sessions?: SessionTotals & {
     days_with_data: number;
@@ -1032,6 +1035,7 @@ export const FIELD_NOTES: Record<string, string> = {
   by_country: "Old name for by_country_asked_about, kept for compatibility.",
   total_questions: "Old total: every recorded row, handshakes included. Use real_questions.",
   outside_questions: "Old total without our own checks, handshakes included. Use real_questions.",
+  named_apps_by_week: "The same count week by week: distinct named outside apps that asked a real question in each 7-day block, newest first. Counts only, never names. A block that reaches back past the period shows only the days inside it.",
   named_apps_asking: "How many different apps that gave us their own name (MCP clientInfo.name, or ?app= / X-ProofPrice-App on REST) asked at least one real question in the period. Directory probes, crawlers and our own proofprice-* names are left out. An app name is software, never a person.",
   sessions: "Distinct anonymous visitors per day, summed over the period (visitor-days). Recorded from 21 Oct 2026.",
   real_demand: "Outside use over the last 7 and 30 days: distinct named apps, sessions per address (/api/mcp, /api/mcp/lite, REST), price checks with guard=true, baskets, plain-sentence questions, proof checks and top referrer host names. Our own callers, probes and crawlers are left out.",
@@ -1129,6 +1133,21 @@ export function buildRealDemand(files: { rows?: UsageRow[] }[], sessions: Record
 }
 
 /** Totals over a set of usage files (pure). `sessions` holds each day's distinct-session counts, where known. */
+
+/** Distinct named outside apps per 7-day block, newest block first. A block cut short by the period's start is still reported
+ *  (its `from` is the first day inside the period), so the last block can be under 7 days. */
+export function namedAppsByWeek(askedOnDay: Map<string, Set<string>>, to: string, days: number): { from: string; to: string; named_apps: number }[] {
+  const end = new Date(`${to}T00:00:00Z`).getTime();
+  const out: { from: string; to: string; named_apps: number }[] = [];
+  for (let off = 0; off < days; off += 7) {
+    const last = Math.min(days - 1, off + 6);
+    const apps = new Set<string>();
+    for (let i = off; i <= last; i++) for (const a of askedOnDay.get(dayOf(new Date(end - i * 86400000))) ?? []) apps.add(a);
+    out.push({ from: dayOf(new Date(end - last * 86400000)), to: dayOf(new Date(end - off * 86400000)), named_apps: apps.size });
+  }
+  return out;
+}
+
 export function summariseUsage(
   files: { rows?: UsageRow[] }[],
   now: Date = new Date(),
@@ -1150,6 +1169,8 @@ export function summariseUsage(
   const byStatus: Record<string, number> = {};
   const byClient = new Map<string, number>();
   const named = new Map<string, Named>();
+  // for named_apps_by_week: which outside named apps asked a real question on which day (names stay in memory, only counts are reported)
+  const askedOnDay = new Map<string, Set<string>>();
   const unanswered = new Map<string, { tool: string; country: string; key: string; status: string; questions: number }>();
   const errorRows = new Map<string, { tool: string; country: string; key: string; status: string; questions: number }>();
   const badRequests = new Map<string, { tool: string; country: string; key: string; status: string; questions: number }>();
@@ -1199,6 +1220,11 @@ export function summariseUsage(
         if (hs) c.handshakes += r.count;
         else c.questions += r.count;
         named.set(r.client, c);
+        if (!hs && !isDirectoryCheck(r.client) && !r.client.startsWith(OWN_APP_PREFIX)) {
+          const set = askedOnDay.get(r.day) ?? new Set<string>();
+          set.add(r.client);
+          askedOnDay.set(r.day, set);
+        }
       }
       if (r.status === "error" && !hs && !crawl && !own) {
         const id = JSON.stringify([r.tool, r.country, r.key]);
@@ -1268,6 +1294,7 @@ export function summariseUsage(
     by_status: byStatus,
     by_client: top([...byClient].map(([client, questions]) => ({ client, questions })), 20),
     named_apps_asking: clientList.filter((c) => c.questions > 0 && !isDirectoryCheck(c.client) && !c.client.startsWith(OWN_APP_PREFIX)).length,
+    named_apps_by_week: namedAppsByWeek(askedOnDay, to, days),
     clients: {
       directory_checks: clientList.filter((c) => isDirectoryCheck(c.client)).slice(0, 30),
       other_apps: clientList.filter((c) => !isDirectoryCheck(c.client)).slice(0, 30),

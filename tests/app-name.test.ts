@@ -85,3 +85,26 @@ test("/api/v1/usage counts named apps that asked a real question; probes, crawle
   assert.ok(r.fields!.named_apps_asking);
   assert.ok(r.by_client && r.clients && r.real_questions !== undefined, "existing fields are kept");
 });
+
+test("named_apps_by_week counts distinct named outside apps per 7-day block, newest first, never names", () => {
+  const row = (day: string, client: string, tool = "pricepaid_rent_prices") => ({ day, tool, country: "IE", key: "dublin", status: "ok" as const, client, count: 1 });
+  const r = summariseUsage(
+    [{ rows: [
+      row("2026-11-14", "rent finder"),
+      row("2026-11-13", "rent finder"), // same app again in the same block: counted once
+      row("2026-11-12", "home helper"),
+      row("2026-11-05", "old app"), // an earlier block
+      row("2026-11-14", "glama"), // directory probe
+      row("2026-11-14", "proofprice-smoke"), // ours
+      row("2026-11-14", "handshake only", "mcp_initialize"),
+    ] }],
+    new Date("2026-11-14T18:00:00Z"),
+  );
+  const w = r.named_apps_by_week!;
+  assert.equal(w[0].to, "2026-11-14");
+  assert.equal(w[0].from, "2026-11-08");
+  assert.equal(w[0].named_apps, 2);
+  assert.equal(w[1].named_apps, 1);
+  assert.ok(r.fields!.named_apps_by_week);
+  assert.ok(!JSON.stringify(w).includes("rent finder"));
+});
