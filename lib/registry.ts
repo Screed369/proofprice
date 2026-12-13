@@ -266,8 +266,11 @@ export function pickSource(cat: CategoryPlugin, params: Params): { src: SourcePl
     // Missing country is the biggest single cause of refused calls (usage top_bad_requests, 30 Oct 2026). We never guess a country
     // from a place name, but we show a ready-to-copy call so the caller can fix it in one step.
     const eg = covered.includes("US") ? "US" : covered[0];
+    // If another parameter is exactly a country name or code (area=Ireland), point at it: a suggestion, never an automatic guess.
+    const hint = Object.entries(params).find(([k, v]) => k !== "country" && typeof v === "string" && normaliseCountry(v) && covered.includes(normaliseCountry(v)!));
+    const didYouMean = hint ? ` "${String(hint[1])}" in ${hint[0]} looks like a country: send country=${normaliseCountry(hint[1])} instead.` : "";
     throw new InputError(
-      `country is required: one of ${covered.join(", ")}. Add the ISO code of the country the place is in, for example /api/v1/${cat.restPath}?country=${eg}&... ` +
+      `country is required: one of ${covered.join(", ")}.${didYouMean} Add the ISO code of the country the place is in, for example /api/v1/${cat.restPath}?country=${eg}&... ` +
         `(use the pricepaid_coverage tool or /api/v1/coverage?category=${cat.id} for working examples).`,
     );
   }
