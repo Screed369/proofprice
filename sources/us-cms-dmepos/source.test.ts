@@ -39,6 +39,7 @@ describe("us-cms-dmepos", () => {
   });
 
   it("reads the csv out of the zip and the header by name", () => {
+    assert.ok(unzipDmeposCsv(zipOf("DMEPOS27_JAN.csv", DMEPOS_CSV)).includes("HCPCS,Mod,Mod2"));
     const text = unzipDmeposCsv(zipOf("DMEPOS_OCT.csv", DMEPOS_CSV));
     const p = parseDmepos(text);
     assert.equal(p.released, "October 2026");

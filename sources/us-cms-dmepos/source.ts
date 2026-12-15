@@ -3,6 +3,7 @@
 // modifier (NU new, RR rental, UE used, KL mail order) and state, split into non-rural (NR) and rural (R). These are POSTED Medicare
 // fee-schedule amounts (regulated ceilings and floors), never prices paid, so every answer is labelled as such.
 //
+// 15 Dec 2026: the January 2027 zip (dme27) names the file DMEPOS27_JAN.csv (no more DMEPOS_OCT.csv); same 7 title lines and header, so the name test allows an optional 2-digit year.
 // Format checked on 2026-11-11 (plain curl from the cloud workspace, honest user agent, HTTP 200, 4,586,361 bytes):
 //  - page https://www.cms.gov/medicare/payment/fee-schedules/dmepos/dmepos-fee-schedule links one sub-page per release
 //    (.../dme26, dme26-b, dme26-c, dme26-d = January, April, July, October 2026; dme25 ...). The zip is /files/zip/<name>.zip;
@@ -106,12 +107,12 @@ export function unzipDmeposCsv(buf: Buffer): string {
     const local = buf.readUInt32LE(p + 42);
     const name = buf.toString("utf8", p + 46, p + 46 + nameLen);
     p += 46 + nameLen + extraLen + commentLen;
-    if (!/^DMEPOS_[A-Z]+\.csv$/i.test(name.split("/").pop() ?? "")) continue;
+    if (!/^DMEPOS\d*_[A-Z]+\.csv$/i.test(name.split("/").pop() ?? "")) continue;
     const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
     const raw = buf.subarray(start, start + csize);
     return (method === 0 ? Buffer.from(raw) : inflateRawSync(raw)).toString("latin1").replace(/^﻿/, "");
   }
-  throw new SourceError("The CMS zip holds no DMEPOS_*.csv; the format may have changed and this source needs updating.");
+  throw new SourceError("The CMS zip holds no DMEPOS*_*.csv; the format may have changed and this source needs updating.");
 }
 
 export interface DmeRow {
