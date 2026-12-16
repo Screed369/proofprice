@@ -9,6 +9,7 @@ import { fmtMoney } from "./answer";
 import { CHECK_NOTICE, sameUnit } from "./check";
 import type { CheckDeps } from "./check";
 import { normaliseCountry } from "./countries";
+import { findCategory } from "./category-names";
 import { InputError } from "./http";
 import type { CategoryPlugin, HandleContext, Params } from "./plugin";
 import { paramSchemas, pickSource, toolShape } from "./registry";
@@ -114,8 +115,7 @@ export function parseCompare(raw: Record<string, unknown>, categories: CategoryP
     if (cats.length > COMPARE_MAX_CATEGORIES) throw new InputError(`compare.categories holds ${cats.length}; a compare takes at most ${COMPARE_MAX_CATEGORIES}.`);
     list = [];
     for (const raw1 of cats) {
-      const key = String(raw1 ?? "").trim().toLowerCase();
-      const cat = categories.find((x) => x.id.toLowerCase() === key || x.restPath.toLowerCase() === key || x.tool.toLowerCase() === key);
+      const cat = findCategory(categories, raw1).category;
       if (!cat) throw new InputError(`compare.categories has "${String(raw1)}", which is not a category. Known: ${joinAnd(categories.map((x) => x.id))}.`);
       if (!list.includes(cat)) list.push(cat);
     }

@@ -18,6 +18,7 @@ import type { Negotiation, Stance } from "./negotiation";
 import { hasCompare, runCompare } from "./compare";
 import type { CompareResult } from "./compare";
 import { applyQuestion, hasQuestion } from "./question";
+import { categoryProblem, findCategory } from "./category-names";
 import type { Understood } from "./question";
 
 export type Verdict =
@@ -72,14 +73,14 @@ export const CHECK_RESERVED = ["category", "price", "currency", "unit", "include
 // ---------- resolving the category ----------
 
 export function resolveCategory(categories: CategoryPlugin[], raw: unknown): CategoryPlugin {
-  const key = String(raw ?? "").trim().toLowerCase().replace(/^\/?(api\/v1\/)?/, "");
-  const cat = key ? categories.find((c) => c.id.toLowerCase() === key || c.restPath.toLowerCase() === key || c.tool.toLowerCase() === key) : undefined;
-  if (!cat) {
+  // forgiving: id, REST path or tool name in any case, with _ or spaces, singular or plural, or a plain everyday word (lib/category-names.ts)
+  const found = findCategory(categories, raw);
+  if (!found.category) {
     throw new InputError(
-      `category is required: one of ${categories.map((c) => c.id).join(", ")} (the REST path or the tool name also works). See /api/v1/coverage.`,
+      `${categoryProblem(found, raw)}category is required: one of ${categories.map((c) => c.id).join(", ")} (the REST path or the tool name also works). See /api/v1/coverage.`,
     );
   }
-  return cat;
+  return found.category;
 }
 
 // ---------- small helpers ----------

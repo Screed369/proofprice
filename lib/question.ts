@@ -11,6 +11,7 @@ import { InputError } from "./http";
 import type { CategoryPlugin, Params } from "./plugin";
 import { SOURCE_PLUGINS, paramSchemas, pickSource, toolShape } from "./registry";
 import { normaliseCountry } from "./countries";
+import { findCategory } from "./category-names";
 
 export const QUESTION_MAX = 600;
 
@@ -444,7 +445,7 @@ export function applyQuestion(raw: Record<string, unknown>, categories: Category
   // category: the caller's, else the sentence's (the id must be one the registry has)
   let category: CategoryPlugin | undefined;
   const given = !blank(args.category) ? String(args.category).trim().toLowerCase().replace(/^\/?(api\/v1\/)?/, "") : "";
-  if (given) category = categories.find((c) => c.id === given || c.restPath === given || c.tool === given);
+  if (given) category = findCategory(categories, given).category ?? undefined;
   else if (p.category) category = categories.find((c) => c.id === p.category);
   if (!given && category) {
     args.category = category.id;
