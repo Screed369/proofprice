@@ -3,34 +3,11 @@
   "currency": "GBP",
   "unit": "per tablet, capsule or ml (the unit most dispensed for the medicine)",
   "first_date": "2026-10-15",
-  "last_date": "2026-12-18",
-  "days": 57,
-  "last_harvest_at": "2026-12-18T06:05:22.280Z",
-  "last_rows": 1858,
-  "last_ok_at": "2026-12-18T06:05:22.280Z",
-  "last_error": "Data check held back 3 keys for 2026-12-18 (previous kept): ALL/name:lumigan: median 0.45833 vs previous 3.90333 on 2026-12-16 (0.12x); ALL/name:propantheline: median 0.98208 vs previous 0.18631 on 2026-12-16 (5.27x); ALL/name:rivastigmine: median 0.68126 vs previous 0.14678 on 2026-12-16 (4.64x).",
-  "note": "Net Ingredient Cost per unit (Drug Tariff basic price, before fees and discounts), England, October 2026; 1861 medicine names; n = prescription items.",
-  "held_streak": {
-    "ALL::name:lumigan": {
-      "median": 0.45833,
-      "dates": [
-        "2026-12-17",
-        "2026-12-18"
-      ]
-    },
-    "ALL::name:propantheline": {
-      "median": 0.98208,
-      "dates": [
-        "2026-12-17",
-        "2026-12-18"
-      ]
-    },
-    "ALL::name:rivastigmine": {
-      "median": 0.68126,
-      "dates": [
-        "2026-12-17",
-        "2026-12-18"
-      ]
-    }
-  }
+  "last_date": "2026-12-19",
+  "days": 58,
+  "last_harvest_at": "2026-12-19T05:53:35.146Z",
+  "last_rows": 1861,
+  "last_ok_at": "2026-12-19T05:53:35.146Z",
+  "last_error": null,
+  "note": "Net Ingredient Cost per unit (Drug Tariff basic price, before fees and discounts), England, October 2026; 1861 medicine names; n = prescription items. Data check accepted a level shift: ALL/name:lumigan: median 0.45833 accepted after 3 days at this level (2026-12-17 to 2026-12-19); was 3.90333 on 2026-12-16; ALL/name:propantheline: median 0.98208 accepted after 3 days at this level (2026-12-17 to 2026-12-19); was 0.18631 on 2026-12-16; ALL/name:rivastigmine: median 0.68126 accepted after 3 days at this level (2026-12-17 to 2026-12-19); was 0.14678 on 2026-12-16."
 }
