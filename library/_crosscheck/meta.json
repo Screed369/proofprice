@@ -1,20 +1,20 @@
 {
   "es-fuel": {
     "source": "es-fuel",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
-    "last_error": "Spain, diesel: our library holds no day for 2026-12-14",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
+    "last_error": "Spain, diesel: our library holds no day for 2026-12-21",
     "consecutive_failures": 0,
     "last_rows_written": 0,
     "notes": [
-      "Spain, diesel: our library holds no day for 2026-12-14",
-      "Spain, petrol 95: our library holds no day for 2026-12-14"
+      "Spain, diesel: our library holds no day for 2026-12-21",
+      "Spain, petrol 95: our library holds no day for 2026-12-21"
     ]
   },
   "fr-fuel": {
     "source": "fr-fuel",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
     "last_error": null,
     "consecutive_failures": 0,
     "last_rows_written": 2,
@@ -22,26 +22,26 @@
   },
   "gb-hmlr-ppd": {
     "source": "gb-hmlr-ppd",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
     "last_error": null,
     "consecutive_failures": 0,
-    "last_rows_written": 2,
+    "last_rows_written": 0,
     "notes": []
   },
   "ie-ppr": {
     "source": "ie-ppr",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
     "last_error": null,
     "consecutive_failures": 0,
-    "last_rows_written": 3,
+    "last_rows_written": 0,
     "notes": []
   },
   "nl-cbs-fuel": {
     "source": "nl-cbs-fuel",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
     "last_error": null,
     "consecutive_failures": 0,
     "last_rows_written": 2,
@@ -49,20 +49,24 @@
   },
   "us-eia-energy": {
     "source": "us-eia-energy",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
-    "last_error": null,
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
+    "last_error": "TX: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release",
     "consecutive_failures": 0,
     "last_rows_written": 0,
-    "notes": []
+    "notes": [
+      "TX: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release",
+      "CA: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release",
+      "NY: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release"
+    ]
   },
   "us-eia-energy-business": {
     "source": "us-eia-energy-business",
-    "last_run_at": "2026-12-18T11:37:36.493Z",
-    "last_ok_at": "2026-12-18T11:37:36.493Z",
+    "last_run_at": "2026-12-25T12:37:57.535Z",
+    "last_ok_at": "2026-12-25T12:37:57.535Z",
     "last_error": null,
     "consecutive_failures": 0,
-    "last_rows_written": 0,
+    "last_rows_written": 3,
     "notes": []
   }
 }
