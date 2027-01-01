@@ -1,4 +1,4 @@
-Outside check, ref main, run 51786227135, 2026-12-25T12:38:17Z
+Outside check, ref main, run 53148294525, 2027-01-01T13:58:04Z
 
 gen-registry: skipping sources/at-fuel (no index.ts)
 gen-registry: skipping sources/au-wa-fuel (no index.ts)
@@ -7,21 +7,21 @@ gen-registry: skipping sources/no-fiskeridir-fish (no index.ts)
 gen-registry: skipping sources/us-cms-inpatient (no index.ts)
 gen-registry: skipping sources/us-cms-physician (no index.ts)
 gen-registry: 35 categories, 296 sources
-NOTE   es-fuel: Spain, diesel: our library holds no day for 2026-12-21
-NOTE   es-fuel: Spain, petrol 95: our library holds no day for 2026-12-21
+NOTE   es-fuel: Spain, diesel: our library holds no day for 2026-12-28
+NOTE   es-fuel: Spain, petrol 95: our library holds no day for 2026-12-28
        es-fuel: 0 new row(s) written
-AGREES    fr-fuel | France, diesel | ours 1.8968 (2026-12-21, n 16954) | theirs 1.89189 (2026-12-21) | gap 0.26%
-AGREES    fr-fuel | France, petrol 95 | ours 1.9401 (2026-12-21, n 3921) | theirs 1.93426 (2026-12-21) | gap 0.3%
+AGREES    fr-fuel | France, diesel | ours 1.9164 (2026-12-28, n 15286) | theirs 1.90889 (2026-12-28) | gap 0.39%
+SUSPECT   fr-fuel | France, petrol 95 | ours 1.9426 (2026-12-28, n 3085) | theirs 1.94376 (2026-12-28) | gap -0.06% | inside count: today's records are 79% of the 7-day median (below 80%), the feed may be half empty. Known differences: We count each station once; the Bulletin is weighted by volume sold, and big supermarket and motorway stations sell more and are often cheaper, so ours is usually a little higher. The Bulletin is the price on Monday; ours is our snapshot of the same day (or the day before). Our petrol95 is SP95 only; the Bulletin's Euro-super 95 is France's 95-octane petrol as reported to the Commission (E10 is a separate item for us).
        fr-fuel: 2 new row(s) written
-AGREES    gb-hmlr-ppd | Leeds | ours 250000 (2026-06-25..2026-10-28, n 558) | theirs 247978 (2026-10, n 693) | gap 0.82%
-AGREES    gb-hmlr-ppd | City of Bristol | ours 355000 (2026-06-25..2026-10-30, n 366) | theirs 351436 (2026-10, n 456) | gap 1.01%
+AGREES    gb-hmlr-ppd | Leeds | ours 250000 (2026-07-01..2026-11-26, n 573) | theirs 247978 (2026-10, n 693) | gap 0.82%
+AGREES    gb-hmlr-ppd | City of Bristol | ours 355000 (2026-07-01..2026-11-25, n 378) | theirs 351436 (2026-10, n 456) | gap 1.01%
        gb-hmlr-ppd: 0 new row(s) written
 AGREES    ie-ppr | Dublin | ours 495000 (2025-12-04..2026-12-04, n 14046) | theirs 496000 (2026-10) | gap -0.2%
 AGREES    ie-ppr | Kildare | ours 430000 (2025-12-04..2026-12-04, n 1894) | theirs 430000 (2026-10) | gap 0%
 SUSPECT   ie-ppr | Longford | ours 200000 (2025-12-04..2026-12-04, n 371) | theirs 205000 (2026-10) | gap -2.44% | gap jumped from its usual 0% to -2.44% (more than 2 points). Known differences: The CSO headline mixes new homes (with VAT) and existing homes; we compare with its 'Existing' series only, like for like with our second-hand homes. The CSO counts market-based household purchases (filings); the register also holds non-household buyers at full market price. Our 12 months end at the newest register day; theirs end about two months earlier, so up to about 1% is timing.
        ie-ppr: 0 new row(s) written
-AGREES    nl-cbs-fuel | Netherlands, diesel | ours 2.049 (2026-12-21) | theirs 2.04903 (2026-12-21) | gap 0%
-AGREES    nl-cbs-fuel | Netherlands, Euro95 petrol | ours 2.088 (2026-12-21) | theirs 2.08752 (2026-12-21) | gap 0.02%
+AGREES    nl-cbs-fuel | Netherlands, diesel | ours 2.045 (2026-12-28) | theirs 2.04519 (2026-12-28) | gap -0.01%
+AGREES    nl-cbs-fuel | Netherlands, Euro95 petrol | ours 2.092 (2026-12-28) | theirs 2.09183 (2026-12-28) | gap 0.01%
        nl-cbs-fuel: 2 new row(s) written
 NOTE   us-eia-energy: TX: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release
 NOTE   us-eia-energy: CA: periods differ (ours 2026-09, theirs 2026-10); compared when both hold the same release
@@ -30,4 +30,4 @@ NOTE   us-eia-energy: NY: periods differ (ours 2026-09, theirs 2026-10); compare
 AGREES    us-eia-energy-business | TX business | ours 9.2 (2026-10) | theirs 9.2 (2026-10) | gap 0%
 AGREES    us-eia-energy-business | CA business | ours 27.6 (2026-10) | theirs 27.6 (2026-10) | gap 0%
 AGREES    us-eia-energy-business | NY business | ours 22.02 (2026-10) | theirs 22.02 (2026-10) | gap 0%
-       us-eia-energy-business: 3 new row(s) written
+       us-eia-energy-business: 0 new row(s) written
